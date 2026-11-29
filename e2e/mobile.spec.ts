@@ -86,8 +86,11 @@ test('390px phone: the guitar is a drawer from the right, opened with Menu', asy
   // Open: it slides in from the right edge, on the frets, with the current page's focused.
   await menu.tap();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  const scales = nav.getByRole('link', { name: 'Scales' });
+  // On a Scales page, Scales is unfolded with its two pages under it, and the one you are on is focused.
+  const scales = nav.getByRole('link', { name: 'Scale patterns' });
   await expect(scales).toBeFocused();
+  await expect(nav.getByRole('button', { name: 'Scales' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(nav.getByRole('link', { name: 'Find a scale' })).toBeVisible();
   await expect(nav).toHaveClass(/open/);
   await expect.poll(async () => Math.round((await nav.boundingBox())!.x + (await nav.boundingBox())!.width)).toBe(390);
   expect((await nav.boundingBox())!.height).toBeGreaterThanOrEqual(800);
@@ -181,4 +184,23 @@ test('390px phone: the scale finder fits, with 44px targets and the best fit in 
   );
   expect(small).toEqual([]);
   await noSeriousA11y(page, 'mobile scale finder');
+});
+
+test('390px phone: in the drawer, Scales unfolds its two pages as frets of their own', async ({ page }) => {
+  await page.goto('/explore');
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  const nav = page.getByRole('navigation', { name: 'Lessons and tools' });
+  const scales = nav.getByRole('button', { name: 'Scales' });
+  const find = nav.getByRole('link', { name: 'Find a scale' });
+  // Folded on another page: its pages are out of reach.
+  await expect(scales).toHaveAttribute('aria-expanded', 'false');
+  await expect(find).toBeHidden();
+  await scales.tap();
+  await expect(scales).toHaveAttribute('aria-expanded', 'true');
+  await expect(find).toBeVisible();
+  expect((await find.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await find.tap();
+  await expect(page).toHaveURL(/\/scales\?find=1$/);
+  await expect(page.locator('h1')).toHaveText('Find a scale');
+  await expect(nav).not.toHaveClass(/open/);
 });

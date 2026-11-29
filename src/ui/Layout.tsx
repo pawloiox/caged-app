@@ -10,6 +10,7 @@ import { nextStep } from '../store/criteria';
 import { announce, setPrefs, toast, usePrefs, useProgress, useUi } from '../store/app';
 import { dueKeys } from '../train/leitner';
 import { fmtTime, streakOf } from '../theory/routine';
+import { NavScales } from './NavScales';
 import { Check, Seg } from './controls';
 import { loadGrain } from '../fretboard/materials';
 import { isDue } from '../train/leitner';
@@ -401,7 +402,7 @@ export function Layout() {
           onClick={(e) => {
             // A fret closes the drawer. A new page takes focus to its heading; the same page, back to Menu.
             const a = (e.target as HTMLElement).closest('a');
-            if (drawer && a) closeDrawer(a.pathname === loc.pathname);
+            if (drawer && a) closeDrawer(a.pathname + a.search === loc.pathname + loc.search);
           }}
         >
           {/* The drawer: the whole guitar stands up in it, headstock (the home link, as on wide screens) above the
@@ -448,6 +449,9 @@ export function Layout() {
             })}
             <span className="twelfth" aria-hidden="true" />
             {TOOLS.map((it, k) => {
+              const style = { flexGrow: taper(k + 6), ['--t' as string]: taper(k + 6) };
+              // Scales has two pages under it: the patterns and the finder.
+              if (it.to === '/scales') return <NavScales key={it.to} drawer={phone} style={style} />;
               const sub =
                 it.to === '/train' && due
                   ? `${due} due`
@@ -459,12 +463,7 @@ export function Layout() {
                         : ''
                     : '';
               return (
-                <NavLink
-                  key={it.to}
-                  to={it.to}
-                  className="fret tool"
-                  style={{ flexGrow: taper(k + 6), ['--t' as string]: taper(k + 6) }}
-                >
+                <NavLink key={it.to} to={it.to} className="fret tool" style={style}>
                   <span className="fret-label">{it.t}</span>
                   {sub ? <span className="fret-sub">{sub}</span> : null}
                 </NavLink>

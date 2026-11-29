@@ -2930,3 +2930,160 @@ table.shapes button.rowbtn {
 .finder-now strong {
   color: var(--ink);
 }
+
+/* ===== Scales on the neck, and the two pages under it =====
+   Wide screens: the fret drops a small floating menu down from the neck, unrolling from the fret on the drawer's
+   gliding curve with its two pages coming down a beat after it, and it lifts away quicker. In the phone's drawer
+   the fret unfolds the two as frets of their own under it, on the same curves. */
+.fret-menu {
+  border: 0;
+  background-color: transparent;
+  cursor: pointer;
+  text-align: inherit;
+}
+.fret-menu .fret-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.fret-chev {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 260ms cubic-bezier(0.3, 0.65, 0.2, 1);
+}
+.fret-menu[data-state='open'] .fret-chev {
+  transform: rotate(-180deg);
+}
+.fret-menu.pop[data-state='open']:not([aria-current='page']) {
+  background-color: rgba(255, 244, 228, 0.08);
+}
+.nav-menu {
+  width: 290px;
+  max-width: calc(100vw - 24px);
+  min-width: 0;
+  padding: 6px;
+  gap: 2px;
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+.nav-menu[data-state='open'] {
+  animation: nav-menu-in 300ms cubic-bezier(0.3, 0.65, 0.2, 1);
+}
+.nav-menu[data-state='closed'] {
+  animation: nav-menu-out 160ms cubic-bezier(0.5, 0, 0.75, 0.25) forwards;
+}
+@keyframes nav-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scaleY(0.94);
+  }
+}
+@keyframes nav-menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-5px) scaleY(0.97);
+  }
+}
+.nav-menu-item {
+  display: grid;
+  gap: 3px;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.nav-menu[data-state='open'] .nav-menu-item {
+  animation: nav-item-in 380ms cubic-bezier(0.3, 0.65, 0.2, 1) 60ms backwards;
+}
+.nav-menu[data-state='open'] .nav-menu-item + .nav-menu-item {
+  animation-delay: 120ms;
+}
+@keyframes nav-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.nav-menu-item:hover {
+  background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.nav-menu-name {
+  font: 700 16px/1.25 var(--font-body);
+}
+/* The page you are on is marked like a chosen word: ink with a 3 px underline. */
+.nav-menu-item[aria-current='page'] .nav-menu-name {
+  text-decoration: underline 3px;
+  text-underline-offset: 5px;
+}
+.nav-menu-desc {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.35;
+}
+/* In the drawer: the two pages unfold under Scales as frets of their own, the neck growing to hold them. */
+.fret-group {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms cubic-bezier(0.5, 0, 0.75, 0.25);
+}
+.fret-group[data-open] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 440ms cubic-bezier(0.3, 0.65, 0.2, 1);
+}
+.fret-group-clip {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /* Gone once folded, not only out of sight. */
+  visibility: hidden;
+  transition: visibility 0s linear 260ms;
+}
+.fret-group[data-open] .fret-group-clip {
+  visibility: visible;
+  transition: none;
+}
+.fret-group-clip > .fret {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition:
+    opacity 140ms ease-in,
+    transform 260ms cubic-bezier(0.5, 0, 0.75, 0.25);
+}
+.fret-group[data-open] .fret-group-clip > .fret {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 300ms ease-out 80ms,
+    transform 440ms cubic-bezier(0.3, 0.65, 0.2, 1) 40ms;
+}
+.fret-group[data-open] .fret-group-clip > .fret + .fret {
+  transition-delay: 150ms, 110ms;
+}
+.neck .fret.sub {
+  min-height: 48px;
+}
+.neck .fret.sub .fret-label {
+  padding-left: 30px;
+  font-size: 15px;
+}
+.neck .fret-menu.here .fret-label {
+  font-weight: 750;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fret-chev,
+  .fret-group,
+  .fret-group-clip,
+  .fret-group-clip > .fret {
+    transition: none !important;
+  }
+  .nav-menu,
+  .nav-menu .nav-menu-item {
+    animation: none !important;
+  }
+}

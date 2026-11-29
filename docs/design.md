@@ -82,7 +82,12 @@ often a phone. The interface has one job: show the neck and what to play next, r
    that shape's colour and its pattern button carries the shape's pill. The 3NPS patterns are not CAGED shapes, so
    their dots are neutral, with the root picked out the way the other neutral boards do it. The rest of the scale
    shows as dim dots, so the pattern stays the one bright thing on the neck. The scale finder (Find a scale, on
-   the same page) works the other way round: tap notes on a neutral neck and every scale holding them all is
+   the same page) works the other way round. Scales on the neck holds both pages: on a wide screen the fret (a
+   small chevron beside its name) drops a floating menu down from the neck, on a mouse resting on it or on a
+   press, each page named with a line on what it does and the one you are on underlined. The menu unrolls from the
+   fret on the drawer's gliding curve with its two pages coming down a beat after it, and lifts away quicker. In
+   the phone's drawer Scales unfolds the two as frets of their own under it, the neck growing to hold them
+   (already unfolded on a Scales page). With reduced motion both simply appear. In the finder, tap notes on a neutral neck and every scale holding them all is
    listed, the closest fit first. The notes you picked are solid, the chosen match's other notes dim around them,
    and the best fit is named in a line above the neck, so a phone shows the answer without scrolling.
 8. **A method-book page, not a dashboard.** Sections are divided by a heavy ink rule (the edge of a case). Each

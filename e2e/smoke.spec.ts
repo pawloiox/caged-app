@@ -305,7 +305,11 @@ test('the navigation is a pinned guitar cut by the window: headstock home, steps
 test('scale library: 2NPS pentatonic boxes and 3NPS patterns, in any key, linkable and playable', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/learn/1');
-  await page.locator('nav.neck').getByRole('link', { name: 'Scales' }).click();
+  await page.locator('nav.neck').getByRole('button', { name: 'Scales' }).click();
+  await page
+    .getByRole('dialog', { name: 'Scales' })
+    .getByRole('link', { name: /^Scale patterns/ })
+    .click();
   await expect(page).toHaveURL(/\/scales$/);
   await expect(page.locator('h1')).toHaveText('Scale patterns');
   const board = page.locator('#scale-board svg.fb');
@@ -402,13 +406,66 @@ test('scale finder: tap notes on the neck and the scales holding them all are li
   await noSeriousA11y(page, 'scale finder');
 });
 
+test('Scales on the neck drops down its two pages, the patterns and the finder', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/scales?scale=dorian&key=2');
+  await settled(page);
+  const scales = page.locator('#site-nav').getByRole('button', { name: 'Scales' });
+  const menu = page.getByRole('dialog', { name: 'Scales' });
+  await expect(scales).toHaveAttribute('aria-current', 'page');
+  // A mouse resting on it drops the menu down, without taking focus; leaving folds it away again.
+  await scales.hover();
+  await expect(menu).toBeVisible();
+  await expect(scales).toHaveAttribute('aria-expanded', 'true');
+  await expect(menu.getByRole('link', { name: /^Scale patterns/ })).toHaveAttribute('aria-current', 'page');
+  await expect(menu.getByRole('link', { name: /^Find a scale/ })).not.toHaveAttribute('aria-current', 'page');
+  await expect(menu.getByRole('link', { name: /^Find a scale/ })).toHaveAccessibleName(/Tap the notes you know/);
+  await page.mouse.move(700, 600);
+  await expect(menu).toBeHidden();
+  // A press opens it on its first page, Escape folds it back onto the fret.
+  await scales.focus();
+  await page.keyboard.press('Enter');
+  await expect(menu.getByRole('link', { name: /^Scale patterns/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(scales).toBeFocused();
+  // The finder, keeping the scale and key in hand; the menu folds away on the way.
+  await scales.click();
+  await menu.getByRole('link', { name: /^Find a scale/ }).click();
+  await expect(page).toHaveURL(/\/scales\?scale=dorian&key=2&find=1$/);
+  await expect(page.locator('h1')).toHaveText('Find a scale');
+  await expect(menu).toBeHidden();
+  // From another page, each goes to its own.
+  await page.goto('/explore');
+  await scales.click();
+  await expect(scales).not.toHaveAttribute('aria-current', 'page');
+  await menu.getByRole('link', { name: /^Find a scale/ }).click();
+  await expect(page).toHaveURL(/\/scales\?find=1$/);
+  await noSeriousA11y(page, 'scales nav menu');
+});
+
+test('the Scales menu unrolls from the neck, and simply appears with reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/explore');
+  await settled(page);
+  const scales = page.locator('#site-nav').getByRole('button', { name: 'Scales' });
+  const menu = page.locator('.nav-menu');
+  await scales.click();
+  await expect(menu).toBeVisible();
+  expect(await menu.evaluate((e) => getComputedStyle(e).animationName)).toBe('nav-menu-in');
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await scales.click();
+  expect(await menu.evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+});
+
 test('wide, short windows keep the neck on top; any screen taller than wide gets the Menu drawer', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 700 });
   await page.goto('/explore');
   await settled(page);
   await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
   const nav = page.locator('#site-nav');
-  await expect(nav.getByRole('link', { name: 'Scales' })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Scales' })).toBeVisible();
   const box = await nav.boundingBox();
   // The neck runs across the page under the top row, not down the left edge.
   expect(box!.width).toBeGreaterThan(700);
@@ -418,9 +475,9 @@ test('wide, short windows keep the neck on top; any screen taller than wide gets
   await page.setViewportSize({ width: 1024, height: 1366 });
   const menu = page.getByRole('button', { name: 'Menu' });
   await expect(menu).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Scales' })).not.toBeInViewport();
+  await expect(nav.getByRole('button', { name: 'Scales' })).not.toBeInViewport();
   await menu.click();
-  await expect(nav.getByRole('link', { name: 'Scales' })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Scales' })).toBeVisible();
   await expect.poll(async () => Math.round((await nav.boundingBox())!.x + (await nav.boundingBox())!.width)).toBe(1024);
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
