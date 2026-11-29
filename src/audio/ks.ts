@@ -13,6 +13,8 @@ export interface PluckOptions {
   rng?: () => number;
   /** Seconds. Defaults to a string-dependent ring time. */
   duration?: number;
+  /** Palm-muted: the picking hand's edge rests on the strings at the bridge, so the note is short, dark and thick. */
+  mute?: boolean;
 }
 
 export function mulberry32(seed: number): () => number {
@@ -31,7 +33,7 @@ export function renderPluck(midi: number, sampleRate: number, opt: PluckOptions 
   const vel = Math.max(0.05, Math.min(1, opt.velocity ?? 0.8));
   const f = 440 * Math.pow(2, (midi - 69) / 12);
   const T60 = Math.max(1.2, 3.6 - (midi - 40) * 0.055);
-  const dur = opt.duration ?? Math.min(3.6, T60 + 0.3);
+  const dur = opt.mute ? 0.32 : (opt.duration ?? Math.min(3.6, T60 + 0.3));
   const len = Math.floor(sampleRate * dur);
   const out = new Float32Array(len);
 
@@ -84,6 +86,16 @@ export function renderPluck(midi: number, sampleRate: number, opt: PluckOptions 
     if (n < attack) m *= n / attack;
     if (n > len - fade) m *= (len - n) / fade;
     out[n]! *= m;
+  }
+  if (opt.mute) {
+    // The palm takes the highs off and stops the string within a few tenths of a second; a little louder at the
+    // start, as the thump of a muted note is.
+    const tau = 0.065 * sampleRate;
+    let y = 0;
+    for (let n = 0; n < len; n++) {
+      y += 0.22 * (out[n]! - y);
+      out[n] = y * 1.9 * Math.exp(-n / tau);
+    }
   }
   return out;
 }

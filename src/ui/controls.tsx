@@ -11,12 +11,15 @@ export function Seg<T extends string | number>({
   onChange,
   label,
   className = '',
+  disabled,
 }: {
   value: T;
   options: ReadonlyArray<readonly [T, ReactNode]>;
   onChange: (v: T) => void;
   label: string;
   className?: string;
+  /** Options that can't be chosen yet (a tempo-ladder rung still locked). */
+  disabled?: (v: T) => boolean;
 }) {
   // Underlined choices don't show where one group ends and the next begins, so each group carries its name.
   // The name is visible text only; the radio group itself is labelled for assistive tech.
@@ -37,7 +40,7 @@ export function Seg<T extends string | number>({
         loop
       >
         {options.map(([v, t]) => (
-          <RadioGroup.Item key={String(v)} value={String(v)}>
+          <RadioGroup.Item key={String(v)} value={String(v)} disabled={disabled?.(v)}>
             {t}
           </RadioGroup.Item>
         ))}
@@ -189,7 +192,7 @@ export function Head({ n, title, lede }: { n: number; title: string; lede: strin
           <p>
             <strong>Step {n} complete, +50 XP.</strong>{' '}
             {n < 5 ? (
-              <Link to={`/learn/${n + 1}`}>Go on to Step {n + 1}</Link>
+              <Link to={`/caged/${n + 1}`}>Go on to Step {n + 1}</Link>
             ) : (
               <Link to="/practice">Start your daily routine</Link>
             )}

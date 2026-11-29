@@ -38,7 +38,7 @@ test('Play from memory: mark the shape on a blank neck, at either of its places'
 });
 
 test('Your own song: type chords, plan them in a zone, no key picker or ear check', async ({ page }) => {
-  await page.goto('/learn/5');
+  await page.goto('/caged/5');
   await page.locator('#prog').selectOption('own');
   const field = page.getByLabel("Your song's chords");
   await field.fill('Am F C G Bdim');
@@ -49,7 +49,7 @@ test('Your own song: type chords, plan them in a zone, no key picker or ear chec
   await expect(cards.nth(3)).toContainText('G');
   await expect(cards.nth(1)).toContainText('Bar 2');
   await expect(page.getByRole('radiogroup', { name: 'Key' })).toHaveCount(0);
-  await noSeriousA11y(page, '/learn/5 own song');
+  await noSeriousA11y(page, '/caged/5 own song');
   // Saved: it is still there after a reload.
   await page.waitForTimeout(400);
   await page.reload();
@@ -60,7 +60,7 @@ test('Your own song: type chords, plan them in a zone, no key picker or ear chec
 test('Fading: while the loop plays with "Nothing", the neck is blank; stopped, it shows the chord', async ({
   page,
 }) => {
-  await page.goto('/learn/5');
+  await page.goto('/caged/5');
   const board = page.locator('#p5-board');
   await expect(board.locator('.dot').first()).toBeAttached();
   await page.getByRole('radiogroup', { name: 'While it plays, show' }).getByRole('radio', { name: 'Nothing' }).click();
@@ -81,9 +81,14 @@ test('A finished step comes back a day later: dull inlay, then a step check in r
     drills: { major0: 60 },
   });
   await page.goto('/practice');
-  await expect(page.getByRole('link', { name: /Open chords \(completed, check due\)/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /C up the neck \(completed\)/ })).toBeVisible();
-  await expect(page.locator('.neck .inlay.due')).toHaveCount(1);
+  // CAGED, a side course now, says on its fret that a check is due, and in its menu which.
+  const caged = page.locator('nav.neck').getByRole('button', { name: /CAGED/ });
+  await expect(caged).toContainText('1 check due');
+  await caged.click();
+  const menu = page.getByRole('dialog', { name: 'CAGED' });
+  await expect(menu.getByRole('link', { name: /Open chords.* Done, check due\./ })).toBeVisible();
+  await expect(menu.getByRole('link', { name: /C up the neck.* Done\./ })).toBeVisible();
+  await page.keyboard.press('Escape');
   // The routine starts with the review and says why.
   const blocks = page.locator('.blocks li');
   await expect(blocks.first()).toContainText('Clear what is due');
@@ -105,7 +110,7 @@ test('A linking drill due for review links to its drill at the best tempo', asyn
   const link = page.getByRole('link', { name: /G linking drill at 80 BPM/ });
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page).toHaveURL(/\/learn\/4\?key=7&q=major&bpm=80#drill/);
+  await expect(page).toHaveURL(/\/caged\/4\?key=7&q=major&bpm=80#drill/);
   await expect(
     page.getByRole('radiogroup', { name: 'Drill tempo' }).getByRole('radio', { name: '80 BPM' }),
   ).toBeChecked();

@@ -11,7 +11,7 @@ import {
   readLegacyLocalStorage,
   type ProgressRepository,
 } from './repository';
-import { defaultPrefs, defaultProgress, type Prefs, type Progress } from './types';
+import { defaultPrefs, defaultProgress, type NotebookRiff, type Prefs, type Progress } from './types';
 
 /* ---------------- UI: toast + one polite live region ---------------- */
 interface UiState {
@@ -61,6 +61,7 @@ export function setPrefs(patch: Partial<Prefs>): void {
   if ('guitarVol' in patch) engine.setGuitarVol(p.guitarVol);
   if ('clickVol' in patch) engine.setClickVol(p.clickVol);
   if ('micLatency' in patch) listener.latency = p.micLatency ?? 0;
+  if ('drive' in patch) engine.setDrive(p.drive);
 }
 
 /* ---------------- Progress ---------------- */
@@ -70,7 +71,10 @@ export const STEP_LABEL: Record<string, string> = {
   'step-3': 'Step 3',
   'step-4': 'Step 4',
   'step-5': 'Step 5',
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => ['rock-' + n, 'Step ' + n])),
 };
+// The CAGED course's steps, named as such once the rock path holds Steps 1–7.
+for (let n = 1; n <= 5; n++) STEP_LABEL['step-' + n] = 'CAGED Step ' + n;
 
 export const useProgress = create<Progress>(() => defaultProgress());
 
@@ -152,6 +156,33 @@ export function logPivots(key: string, bpm: number, clean: number, total: number
   });
 }
 
+/**
+ * A rung of the tempo ladder ticked clean (1–4). It raises the riff's or drill's best rung; for a drill it is also a
+ * review item ("hands:<id>"), so it comes back in the Routine, a rung faster each time.
+ */
+export function tickRung(id: string, rung: number, drill = false): void {
+  const best = useProgress.getState().rock.ladder[id] ?? 0;
+  if (rung > best)
+    updateProgress((p) => ({
+      ...p,
+      xp: p.xp + 10,
+      rock: { ...p.rock, ladder: { ...p.rock.ladder, [id]: Math.max(p.rock.ladder[id] ?? 0, rung) } },
+    }));
+  if (drill && rung >= best) recordStat('hands:' + id, true);
+}
+
+export function saveNotebookRiff(r: NotebookRiff): void {
+  updateProgress((p) => {
+    const rest = p.rock.notebook.filter((x) => x.id !== r.id);
+    const isNew = rest.length === p.rock.notebook.length;
+    return { ...p, xp: p.xp + (isNew ? 20 : 0), rock: { ...p.rock, notebook: [r, ...rest] } };
+  });
+}
+
+export function deleteNotebookRiff(id: string): void {
+  updateProgress((p) => ({ ...p, rock: { ...p.rock, notebook: p.rock.notebook.filter((x) => x.id !== id) } }));
+}
+
 export function logRoutineDay(): boolean {
   const t = todayStr();
   const first = !useProgress.getState().days.includes(t);
@@ -214,6 +245,7 @@ export async function hydrate(r?: ProgressRepository): Promise<{ imported: boole
   engine.muted = pf.muted;
   engine.guitarVol = pf.guitarVol;
   engine.clickVol = pf.clickVol;
+  engine.drive = pf.drive;
   listener.latency = pf.micLatency ?? 0;
   hydrated = true;
   let t1: ReturnType<typeof setTimeout> | undefined;

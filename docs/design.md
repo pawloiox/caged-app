@@ -20,11 +20,14 @@ often a phone. The interface has one job: show the neck and what to play next, r
      pointed ears flaring from the nut and a blunt tip that is concave above and nearly straight below. It has
      polished chrome box keys, big chrome bushings, a truss-rod screw, a dark nut, and the CAGED Lab logo where a
      maker's signature would go.
-   - The neck is unbound rosewood holding the steps and tools. Steps 1–5 are fret positions with inlay dots (a
-     pearl inlay means the step is done), and a 12th-fret double inlay separates the lessons from the tools
-     beyond them. Status sits on the frets: "Next up" under the next step, "3 due" under Train, and the routine
-     timer or streak under Routine. Past the tools, the upper frets close up toward the body (decorative; they
-     fill only the space the items leave).
+   - The neck is unbound rosewood holding the steps and tools. The rock path's Steps 1–7 are fret positions with
+     inlay dots (a pearl inlay means the step is done, a ringed one is next up), and a 12th-fret double inlay
+     separates the lessons from the tools beyond them: CAGED ▾ (its Steps 1–5 and the Explorer), Scales ▾, Notebook,
+     Practice ▾ (Routine and Train) and Tuner. On a wide screen each step is its numbered pearl alone, named in a
+     tooltip and to screen readers, so all the tools fit; the phone's drawer names every step beside its pearl.
+     Status sits on the frets: "2 checks due" under CAGED, and the routine timer, the items due or the streak under
+     Practice; each drop-down menu says per item what is done, due or next. Past the tools, the upper frets close up
+     toward the body (decorative; they fill only the space the items leave).
    - The body is gloss black, with a band of light along its rolled edge. It has a long bass horn, a shorter
      treble horn and deep cutaways. On it sit a white pickguard with a thin dark bevel line, three white
      single-coil pickups (the bridge one slanted), a two-point vibrato bridge with six saddles, a
@@ -82,7 +85,8 @@ often a phone. The interface has one job: show the neck and what to play next, r
    that shape's colour and its pattern button carries the shape's pill. The 3NPS patterns are not CAGED shapes, so
    their dots are neutral, with the root picked out the way the other neutral boards do it. The rest of the scale
    shows as dim dots, so the pattern stays the one bright thing on the neck. The scale finder (Find a scale, on
-   the same page) works the other way round. Scales on the neck holds both pages: on a wide screen the fret (a
+   the same page) works the other way round. Scales on the neck holds both pages (CAGED and Practice drop down the
+   same way): on a wide screen the fret (a
    small chevron beside its name) drops a floating menu down from the neck, on a mouse resting on it or on a
    press, each page named with a line on what it does and the one you are on underlined. The menu unrolls from the
    fret on the drawer's gliding curve with its two pages coming down a beat after it, and lifts away quicker. In

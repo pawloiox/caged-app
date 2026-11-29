@@ -1,17 +1,27 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { engine } from '../audio/engine';
 import { calibrateLatency } from '../audio/mic/calibration';
 import { listener, useMic } from '../audio/mic/listener';
 import { Fretboard } from '../fretboard/Fretboard';
 import { announce, setPrefs, toast, usePrefs } from '../store/app';
-import { BOTH_NAMES, OPEN, STRING_NAME, midiToFreq, posName, positionsOfMidi } from '../theory';
-import { Card, Check, PageHead } from '../ui/controls';
+import { BOTH_NAMES, midiToFreq, posName, positionsOfMidi } from '../theory';
+import { TUNINGS, isTuning, type TuningId } from '../theory/tuning';
+import { Card, Check, PageHead, Seg } from '../ui/controls';
 import { MicLevel, MicPermissionDialog } from './MicControls';
 
 const NOTE = (m: number) => `${BOTH_NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
 
+/** The strings' names in a tuning, low to high: "low E♭" … "high e♭". */
+const stringNames = (t: TuningId): string[] =>
+  TUNINGS[t].strings.split(' ').map((n, i) => (i === 0 ? `low ${n}` : i === 5 ? `high ${n.toLowerCase()}` : n));
+
 export default function Tuner() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get('tuning');
+  const tun: TuningId = isTuning(q) ? q : 'E';
+  const OPEN = TUNINGS[tun].open;
+  const STRING_NAME = stringNames(tun);
   const mic = useMic();
   const prefs = usePrefs();
   const [open, setOpen] = useState(false);
@@ -21,7 +31,7 @@ export default function Tuner() {
   const target = r
     ? OPEN.reduce(
         (best, m) => (Math.abs(m - (r.midi + r.cents / 100)) < Math.abs(best - (r.midi + r.cents / 100)) ? m : best),
-        OPEN[0] as number,
+        OPEN[0]!,
       )
     : null;
   const centsOff = r && target != null ? Math.round(1200 * Math.log2(r.hz / midiToFreq(target))) : null;
@@ -80,12 +90,18 @@ export default function Tuner() {
       </section>
       <section className="bench" aria-label="Tuner">
         <h2>Tuner</h2>
+        <Seg
+          label="Tuning"
+          value={tun}
+          onChange={(t) => setParams(t === 'E' ? {} : { tuning: t }, { replace: true })}
+          options={(['E', 'Eb', 'dropD'] as const).map((t) => [t, TUNINGS[t].short] as const)}
+        />
         <div className="tuner" aria-live="off">
           <div className="note">{r ? (tuning ? NOTE(target!) : NOTE(r.midi)) : '–'}</div>
           <p className="muted">
             {r
               ? tuning
-                ? `${STRING_NAME[OPEN.indexOf(target as 40)]} string, ${r.hz.toFixed(1)} Hz`
+                ? `${STRING_NAME[OPEN.indexOf(target!)]} string, ${r.hz.toFixed(1)} Hz`
                 : `${r.hz.toFixed(1)} Hz`
               : mic.status === 'on'
                 ? 'Play a single open string.'

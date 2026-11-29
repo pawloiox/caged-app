@@ -60,7 +60,7 @@ test.describe('listening mode with a fake microphone', () => {
       ],
     });
     const page = await browser.newPage({ baseURL });
-    await page.goto('/learn/1');
+    await page.goto('/caged/1');
     await page.getByRole('button', { name: 'Test yourself on C' }).click();
     await page.getByRole('button', { name: /Check me with the mic/ }).click();
     await page.getByRole('button', { name: 'Turn on listening' }).click();
@@ -96,7 +96,7 @@ test.describe('listening mode with a fake microphone', () => {
   test('a refused microphone keeps focus in the dialog and says why', async ({ baseURL }) => {
     const browser = await chromium.launch({ args: ['--deny-permission-prompts'] });
     const page = await browser.newPage({ baseURL });
-    await page.goto('/learn/3');
+    await page.goto('/caged/3');
     await page.getByRole('button', { name: /Check me with the mic/ }).click();
     const start = page.getByRole('dialog').getByRole('button', { name: /Turn on listening|Asking the browser/ });
     await start.click();

@@ -1,5 +1,7 @@
 import { METRO_MAX, METRO_MIN, defaultPrefs, defaultProgress, type Prefs, type Progress } from './types';
 import { migrateStat, type Stat } from '../train/leitner';
+import { isTone } from '../audio/amp';
+import { isTuning } from '../theory/tuning';
 
 /** Storage boundary. The UI never touches IndexedDB directly, so a sync backend can replace this later. */
 export interface ProgressRepository {
@@ -65,7 +67,8 @@ export function normalizeProgress(raw: unknown, now = Date.now()): Progress {
         );
   const steps: Record<string, boolean> = {};
   if (isObj(raw.steps))
-    for (const [k, v] of Object.entries(raw.steps)) if (/^step-[1-5]$/.test(k) && v === true) steps[k] = true;
+    for (const [k, v] of Object.entries(raw.steps))
+      if (/^(step-[1-5]|rock-[1-7])$/.test(k) && v === true) steps[k] = true;
   const drills: Record<string, number> = {};
   if (isObj(raw.drills))
     for (const [k, v] of Object.entries(raw.drills))
@@ -107,8 +110,36 @@ export function normalizeProgress(raw: unknown, now = Date.now()): Progress {
     pivots,
     retention: { d1: tally(ret.d1), d7: tally(ret.d7) },
     song: typeof raw.song === 'string' ? raw.song.slice(0, 400) : '',
+    rock: normalizeRock(raw.rock),
     seen,
   };
+}
+
+function normalizeRock(raw: unknown): Progress['rock'] {
+  const out: Progress['rock'] = { ladder: {}, notebook: [] };
+  if (!isObj(raw)) return out;
+  if (isObj(raw.ladder))
+    for (const [k, v] of Object.entries(raw.ladder))
+      if (/^[a-z0-9-]{1,60}$/.test(k) && typeof v === 'number' && v >= 1) out.ladder[k] = Math.min(4, Math.round(v));
+  if (Array.isArray(raw.notebook))
+    for (const r of raw.notebook.slice(0, 500)) {
+      if (!isObj(r) || typeof r.id !== 'string' || !Array.isArray(r.bars)) continue;
+      out.notebook.push({
+        id: r.id.slice(0, 40),
+        name: typeof r.name === 'string' ? r.name.slice(0, 80) : 'Untitled riff',
+        step: typeof r.step === 'number' && Number.isInteger(r.step) && r.step >= 1 && r.step <= 7 ? r.step : null,
+        tuning: isTuning(r.tuning) ? r.tuning : 'E',
+        tone: isTone(r.tone) ? r.tone : 'crunch',
+        bpm: num(r.bpm, 30, 300) ?? 100,
+        bars: r.bars
+          .filter((b): b is string => typeof b === 'string')
+          .slice(0, 64)
+          .map((b) => b.slice(0, 400)),
+        created: num(r.created) ?? Date.now(),
+        updated: num(r.updated) ?? Date.now(),
+      });
+    }
+  return out;
 }
 
 export function normalizePrefs(raw: unknown): Prefs {
@@ -120,6 +151,9 @@ export function normalizePrefs(raw: unknown): Prefs {
   if (!Number.isFinite(merged.metroBpm)) merged.metroBpm = base.metroBpm;
   merged.metroBpm = Math.round(Math.min(METRO_MAX, Math.max(METRO_MIN, merged.metroBpm)));
   if (![1, 2, 3, 4, 6].includes(merged.metroBeats)) merged.metroBeats = base.metroBeats;
+  if (!Number.isFinite(merged.drive)) merged.drive = base.drive;
+  merged.drive = Math.min(1, Math.max(0, merged.drive));
+  if (merged.ebGuitar !== 'E' && merged.ebGuitar !== 'Eb') merged.ebGuitar = base.ebGuitar;
   // The wood theme is the default: anyone who never picked a theme (including older saves) gets it.
   if (!merged.themeChosen || !['system', 'light', 'dark'].includes(merged.theme)) merged.theme = 'dark';
   return merged;

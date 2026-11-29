@@ -45,13 +45,13 @@ export function routine(d: Date = new Date()): RoutineBlock[] {
       min: 2,
       title: 'Open chords with roots',
       text: 'Play C, A, G, E and D. After each chord, play only its roots and say the note names out loud.',
-      to: '/learn/1',
+      to: '/caged/1',
     },
     {
       min: 5,
       title: 'C linking drill',
       text: 'Run the linking drill on C. Start at 60 BPM and only move up the tempo ladder when every change is clean.',
-      to: '/learn/3',
+      to: '/caged/3',
     },
     {
       min: 5,
@@ -64,7 +64,7 @@ export function routine(d: Date = new Date()): RoutineBlock[] {
       min: 3,
       title: 'A progression in one zone',
       text: 'Loop I – IV – V without leaving one zone of the neck. Try 4-string shapes, then triads.',
-      to: '/learn/5',
+      to: '/caged/5',
     },
   ];
 }

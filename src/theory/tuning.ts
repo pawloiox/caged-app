@@ -40,3 +40,32 @@ export function positionsOfPc(pc: number, lo = 0, hi = MAX_FRET): Pos[] {
 
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 export const freqToMidi = (hz: number): number => 69 + 12 * Math.log2(hz / 440);
+
+/** The tunings the rock path's riffs are written in. Strings 0 = lowest … 5 = highest, as MIDI notes. */
+export type TuningId = 'E' | 'Eb' | 'dropD';
+export const TUNINGS: Record<
+  TuningId,
+  {
+    name: string;
+    short: string;
+    /** The tuning mid-sentence: "in standard E", "in E♭, half a step down". */
+    say: string;
+    open: readonly number[];
+    strings: string;
+  }
+> = {
+  E: { name: 'Standard E', short: 'Standard', say: 'standard E', open: OPEN, strings: 'E A D G B E' },
+  Eb: {
+    name: 'Half a step down (E♭)',
+    short: 'E♭',
+    say: 'E♭, half a step down',
+    open: OPEN.map((m) => m - 1),
+    strings: 'E♭ A♭ D♭ G♭ B♭ E♭',
+  },
+  dropD: { name: 'Drop D', short: 'Drop D', say: 'drop D', open: [38, 45, 50, 55, 59, 64], strings: 'D A D G B E' },
+};
+export const isTuning = (x: unknown): x is TuningId => x === 'E' || x === 'Eb' || x === 'dropD';
+
+/** A tuning's strings as tab names them, low to high, the high string in lower case: E A D G B e. */
+export const tabNames = (t: TuningId): string[] =>
+  TUNINGS[t].strings.split(' ').map((n, i) => (i === 5 ? n.toLowerCase() : n));

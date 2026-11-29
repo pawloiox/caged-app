@@ -4,6 +4,7 @@
  * damping, strum direction and round-robin variants. The guitar is a Karplus-Strong physical model
  * (src/audio/ks.ts) rendered to cached buffers; no recorded samples are used.
  */
+import { AMP, clipCurve, driveGain, type ToneId } from './amp';
 import { renderPluck, mulberry32 } from './ks';
 import { OPEN } from '../theory/tuning';
 import type { Note } from '../theory/instances';
@@ -29,6 +30,22 @@ class Engine {
   private master: GainNode | null = null;
   private guitar: GainNode | null = null;
   private metro: GainNode | null = null;
+  /** The two paths out of the guitar bus: straight (Clean) and through the amp (src/audio/amp.ts). */
+  private amp: {
+    clean: GainNode;
+    pre: GainNode;
+    mid: BiquadFilterNode;
+    shaper: WaveShaperNode;
+    low: BiquadFilterNode;
+    presence: BiquadFilterNode;
+    high: BiquadFilterNode;
+    level: GainNode;
+    delay: DelayNode;
+    delayMix: GainNode;
+  } | null = null;
+  tone: ToneId = 'clean';
+  /** The Drive knob, 0…1: 0.5 is each preset as voiced. */
+  drive = 0.5;
   private cache = new Map<string, AudioBuffer>();
   private voices: Array<Voice | null> = [null, null, null, null, null, null];
   private rr = 0;
@@ -75,7 +92,37 @@ class Engine {
         verb.buffer = this.impulse(ctx, 1.6);
         const wet = ctx.createGain();
         wet.gain.value = 0.14;
-        guitar.connect(body).connect(air).connect(tone);
+        // Clean goes straight to the body filters; every other preset goes through the amp first.
+        const clean = ctx.createGain();
+        const pre = ctx.createGain();
+        pre.gain.value = 0;
+        const mid = ctx.createBiquadFilter();
+        mid.type = 'peaking';
+        mid.Q.value = 0.8;
+        const shaper = ctx.createWaveShaper();
+        shaper.oversample = '4x';
+        const low = ctx.createBiquadFilter();
+        low.type = 'highpass';
+        low.Q.value = 0.7;
+        const presence = ctx.createBiquadFilter();
+        presence.type = 'peaking';
+        presence.Q.value = 1.1;
+        const high = ctx.createBiquadFilter();
+        high.type = 'lowpass';
+        high.Q.value = 0.9;
+        const level = ctx.createGain();
+        const delay = ctx.createDelay(1.5);
+        const feedback = ctx.createGain();
+        feedback.gain.value = 0.32;
+        const delayMix = ctx.createGain();
+        delayMix.gain.value = 0;
+        guitar.connect(clean).connect(body);
+        guitar.connect(pre).connect(mid).connect(shaper).connect(low).connect(presence).connect(high).connect(level);
+        level.connect(body);
+        level.connect(delay).connect(feedback).connect(delay);
+        delay.connect(delayMix).connect(body);
+        body.connect(air).connect(tone);
+        this.amp = { clean, pre, mid, shaper, low, presence, high, level, delay, delayMix };
         tone.connect(master);
         tone.connect(verb).connect(wet).connect(master);
 
@@ -87,6 +134,7 @@ class Engine {
         this.master = master;
         this.guitar = guitar;
         this.metro = metro;
+        this.applyTone(true);
       } catch {
         return null;
       }
@@ -116,6 +164,39 @@ class Engine {
     if (this.metro && this.ctx) this.metro.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
   }
 
+  /** Switch the amp preset (each riff picks its own; leaving a rock page goes back to Clean). */
+  setTone(id: ToneId): void {
+    if (id === this.tone) return;
+    this.tone = id;
+    this.applyTone();
+  }
+  setDrive(d: number): void {
+    this.drive = Math.max(0, Math.min(1, d));
+    this.applyTone();
+  }
+
+  private applyTone(now = false): void {
+    const a = this.amp;
+    const ctx = this.ctx;
+    if (!a || !ctx) return;
+    const p = AMP[this.tone];
+    const on = p.gain > 0;
+    const t = ctx.currentTime;
+    const set = (param: AudioParam, v: number) => (now ? (param.value = v) : param.setTargetAtTime(v, t, 0.03));
+    set(a.clean.gain, on ? 0 : 1);
+    set(a.pre.gain, driveGain(p, this.drive));
+    a.mid.frequency.value = p.mid[0];
+    set(a.mid.gain, p.mid[1]);
+    a.shaper.curve = clipCurve(p.asym);
+    a.low.frequency.value = p.low;
+    a.presence.frequency.value = p.presence[0];
+    set(a.presence.gain, p.presence[1]);
+    a.high.frequency.value = p.high;
+    set(a.level.gain, on ? p.level : 0);
+    if (p.delay[0]) a.delay.delayTime.value = p.delay[0];
+    set(a.delayMix.gain, p.delay[1]);
+  }
+
   private impulse(ctx: BaseAudioContext, sec: number): AudioBuffer {
     const len = Math.floor(ctx.sampleRate * sec);
     const b = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -128,17 +209,18 @@ class Engine {
   }
 
   /** Synth buffer for a note, with RR round-robin variants. */
-  private synthBuffer(midi: number, vel: number): AudioBuffer {
+  private synthBuffer(midi: number, vel: number, mute = false): AudioBuffer {
     const ctx = this.ctx!;
     const rr = this.rr++ % RR;
     const layer = vel > 0.7 ? 1 : 0;
-    const key = `${midi}:${rr}:${layer}`;
+    const key = `${midi}:${rr}:${layer}${mute ? ':m' : ''}`;
     let b = this.cache.get(key);
     if (!b) {
       const data = renderPluck(midi, ctx.sampleRate, {
         rng: mulberry32(midi * 31 + rr * 7 + layer),
         velocity: layer ? 0.95 : 0.6,
         pickPos: 0.11 + rr * 0.025,
+        mute,
       });
       b = ctx.createBuffer(1, data.length, ctx.sampleRate);
       b.copyToChannel(data as Float32Array<ArrayBuffer>, 0);
@@ -160,12 +242,12 @@ class Engine {
     this.voices[s] = null;
   }
 
-  playNote(midi: number, when = 0, vel = 0.8, s: number | null = null, visual?: Visual): void {
+  playNote(midi: number, when = 0, vel = 0.8, s: number | null = null, visual?: Visual, mute = false): void {
     const ctx = this.ensure();
     if (!ctx || !this.guitar) return;
     const t = Math.max(ctx.currentTime, when || ctx.currentTime);
     const src = ctx.createBufferSource();
-    src.buffer = this.synthBuffer(midi, vel);
+    src.buffer = this.synthBuffer(midi, vel, mute);
     src.detune.value = (Math.random() - 0.5) * 5;
     const g = ctx.createGain();
     g.gain.value = vel;
@@ -181,7 +263,7 @@ class Engine {
   /** Strum a chord. Strings not in the chord are damped, as a player's hand would. */
   strum(
     notes: readonly PlayableNote[],
-    opt: { when?: number; down?: boolean; gap?: number; vel?: number; damp?: boolean } = {},
+    opt: { when?: number; down?: boolean; gap?: number; vel?: number; damp?: boolean; mute?: boolean } = {},
   ): void {
     const ctx = this.ensure();
     if (!ctx || !notes.length) return;
@@ -198,7 +280,7 @@ class Engine {
       const jitter = (Math.random() - 0.5) * 0.004;
       // Down-strums hit the bass harder; up-strums favour the treble strings.
       const shade = down ? 1 - i * 0.035 : 0.85 + i * 0.02;
-      this.playNote(n.midi, t0 + i * gap + jitter, vel * shade, n.s, { s: n.s, f: n.f });
+      this.playNote(n.midi, t0 + i * gap + jitter, vel * shade, n.s, { s: n.s, f: n.f }, opt.mute);
     });
   }
 
@@ -238,7 +320,7 @@ class Engine {
     o.stop(t + 0.07);
   }
 
-  private tone(freq: number, when: number, dur: number, vol: number): void {
+  private beep(freq: number, when: number, dur: number, vol: number): void {
     const ctx = this.ctx!;
     const o = ctx.createOscillator();
     const g = ctx.createGain();
@@ -255,8 +337,8 @@ class Engine {
     const ctx = this.ensure();
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
-    this.tone(659.3, t, 0.6, 0.25);
-    this.tone(987.8, t + 0.16, 0.9, 0.22);
+    this.beep(659.3, t, 0.6, 0.25);
+    this.beep(987.8, t + 0.16, 0.9, 0.22);
   }
 
   /** Stop every ringing string now. */

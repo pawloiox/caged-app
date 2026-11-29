@@ -1,5 +1,5 @@
 /**
- * The adaptive daily routine: fifteen minutes in four blocks, chosen from what the player's own data says
+ * The adaptive daily routine: fifteen minutes in four blocks (five with a Hands warm-up), chosen from what the player's own data says
  * needs work today. Pure: the same progress on the same day gives the same plan.
  *
  * 1. Review (2–4 min): clear what is due, if anything is. Otherwise open chords (before Step 1 is done)
@@ -9,11 +9,14 @@
  * 3. Weakest shape (the rest): the shape with the lowest accuracy, or the slowest; with no data yet, today's
  *    chord in all five shapes.
  * 4. Make it musical (3 min): your own song if you saved one, else the next zone not played yet.
+ *
+ * A rock Hands drill ticked before and due again adds a 2-minute warm-up after the review, taken from block 3.
  */
 import { MAJOR_NAMES, ORDER, PROGS, ZONES, chordLabel, todayKey, dayNumber, type Shape } from '../theory';
 import type { Progress } from '../store/types';
 import { drillHref, linkDue, parseDrillKey } from '../train/drills';
 import { dueKeys } from '../train/leitner';
+import { ROCK_STEPS } from '../rock/steps';
 import { STEP_SKILL, TARGET_MS, isQuizItem, modeOfStat } from '../train/questions';
 
 export interface PlanBlock {
@@ -96,7 +99,7 @@ export function planRoutine(p: Progress, now: Date = new Date()): PlanBlock[] {
       title: 'Open chords with roots',
       text: 'Play C, A, G, E and D. After each chord, play only its roots and say the note names out loud.',
       why: 'Step 1 is the foundation: the five open chords are the five shapes.',
-      to: '/learn/1',
+      to: '/caged/1',
     });
   } else {
     const sh = weak?.shape ?? ORDER[dayNumber(now) % 5]!;
@@ -106,6 +109,25 @@ export function planRoutine(p: Progress, now: Date = new Date()): PlanBlock[] {
       text: 'No dots: play the shape in the key the app names, one string at a time, or mark its notes.',
       why: 'Nothing is due, so recall instead of recognition: playing a shape from memory makes it stick.',
       to: `/train/recall?shape=${sh}`,
+    });
+  }
+
+  /* Hands: the rock drill due longest, a warm-up on the rung it was clean at */
+  const hands = dueKeys(p.stats, t)
+    .filter((k) => k.startsWith('hands:'))
+    .map((k) => {
+      const id = k.slice(6);
+      const step = ROCK_STEPS.find((s) => s.drills.some((d) => d.id === id));
+      return step ? { step, drill: step.drills.find((d) => d.id === id)! } : null;
+    })
+    .find((x) => x != null);
+  if (hands) {
+    blocks.push({
+      min: 2,
+      title: `Hands: ${hands.drill.song}`,
+      text: 'Loop it once at the top rung you ticked, then once a rung slower with every note even.',
+      why: `A Step ${hands.step.n} drill you played clean before is due again: technique fades without a check.`,
+      to: `/rock/${hands.step.n}#hands`,
     });
   }
 
@@ -154,7 +176,7 @@ export function planRoutine(p: Progress, now: Date = new Date()): PlanBlock[] {
         title: `Linking drill in ${MAJOR_NAMES[pc]} major`,
         text: `Predict where ${MAJOR_NAMES[pc]} major starts, then link its five shapes at 60 BPM.`,
         why: p.drills['major' + pc] ? 'Every key is drilled: keep it fresh.' : 'A key you have not drilled yet.',
-        to: `/learn/4?key=${pc}&q=major`,
+        to: `/caged/4?key=${pc}&q=major`,
       });
     }
   }
@@ -169,7 +191,7 @@ export function planRoutine(p: Progress, now: Date = new Date()): PlanBlock[] {
         title: 'Your song in one zone',
         text: `Loop your song (${p.song.trim().slice(0, 40)}) in ${nextZone.name.toLowerCase()} without leaving the zone.`,
         why: 'Your own song: the shapes in the music you want to play.',
-        to: `/learn/5?prog=own&zone=${nextZone.id}`,
+        to: `/caged/5?prog=own&zone=${nextZone.id}`,
       }
     : {
         min: 3,
@@ -178,7 +200,7 @@ export function planRoutine(p: Progress, now: Date = new Date()): PlanBlock[] {
         why: zonesDone.has(nextZone.id)
           ? 'A zone you know, with a different progression.'
           : 'A zone you have not played yet.',
-        to: `/learn/5?prog=${prog.id}&zone=${nextZone.id}`,
+        to: `/caged/5?prog=${prog.id}&zone=${nextZone.id}`,
       };
 
   /* 3. Weakest shape */

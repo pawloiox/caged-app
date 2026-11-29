@@ -3,11 +3,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { noSeriousA11y, settled } from './helpers';
 
 const ROUTES = [
-  '/learn/1',
-  '/learn/2',
-  '/learn/3',
-  '/learn/4',
-  '/learn/5',
+  '/caged/1',
+  '/caged/2',
+  '/caged/3',
+  '/caged/4',
+  '/caged/5',
   '/explore',
   '/scales',
   '/scales?scale=lydian&key=6&p=4',
@@ -42,14 +42,14 @@ for (const r of ROUTES) {
 
 test('dark theme passes axe too', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  for (const r of ['/learn/3', '/learn/5', '/train/shape']) {
+  for (const r of ['/caged/3', '/caged/5', '/train/shape']) {
     await page.goto(r);
     await noSeriousA11y(page, 'dark ' + r);
   }
 });
 
 test('offline: the service worker serves the app', async ({ page, context }) => {
-  await page.goto('/learn/1');
+  await page.goto('/caged/1');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await context.setOffline(true);
@@ -117,13 +117,16 @@ test('v5 localStorage progress is imported', async ({ page }) => {
       sessionStorage.setItem('seeded', '1');
     }
   });
-  await page.goto('/learn/2');
+  await page.goto('/caged/2');
   await expect(page.getByText('123', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Open chords \(completed\)/ })).toBeVisible();
+  await page.locator('nav.neck').getByRole('button', { name: 'CAGED' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'CAGED' }).getByRole('link', { name: /Open chords.* Done\./ }),
+  ).toBeVisible();
 });
 
 test('headings never skip a level', async ({ page }) => {
-  for (const r of ['/learn/1', '/learn/3', '/learn/5', '/explore', '/scales', '/practice', '/train/shape', '/tuner']) {
+  for (const r of ['/caged/1', '/caged/3', '/caged/5', '/explore', '/scales', '/practice', '/train/shape', '/tuner']) {
     await page.goto(r);
     await expect(page.locator('h1')).toBeVisible();
     const res = await new AxeBuilder({ page }).withRules(['heading-order']).analyze();
@@ -135,21 +138,21 @@ test('Practice and progress chips lay out as rows, not stacked bars', async ({ p
   await page.goto('/practice');
   const days = await page.getByRole('list', { name: 'Last 14 days' }).boundingBox();
   expect(days!.height).toBeLessThan(60);
-  await page.goto('/learn/1');
+  await page.goto('/caged/1');
   const chips = await page.getByRole('list', { name: 'Chords passed' }).boundingBox();
   expect(chips!.height).toBeLessThan(60);
-  await page.goto('/learn/5');
+  await page.goto('/caged/5');
   const zones = await page.getByRole('list', { name: 'Zones confirmed' }).boundingBox();
   expect(zones!.height).toBeLessThan(100);
 });
 
 test('exactly one live region on every page', async ({ page }) => {
   for (const r of [
-    '/learn/1',
-    '/learn/2',
-    '/learn/3',
-    '/learn/4',
-    '/learn/5',
+    '/caged/1',
+    '/caged/2',
+    '/caged/3',
+    '/caged/4',
+    '/caged/5',
     '/explore',
     '/scales',
     '/scales?find=1',
@@ -176,7 +179,7 @@ test('7th chords offer no linking drill (their forms do not always share a root)
 });
 
 test('no fret-cell label ends with a stray comma', async ({ page }) => {
-  for (const r of ['/train/build', '/train/octaves', '/learn/1']) {
+  for (const r of ['/train/build', '/train/octaves', '/caged/1']) {
     await page.goto(r);
     await expect(page.locator('svg.fb').first()).toBeVisible();
     const bad = await page.$$eval('svg.fb .hit', (els) =>
@@ -187,7 +190,7 @@ test('no fret-cell label ends with a stray comma', async ({ page }) => {
 });
 
 test('pearl inlays shimmer, and stay still with reduced motion', async ({ page }) => {
-  await page.goto('/learn/3');
+  await page.goto('/caged/3');
   await expect(page.locator('svg.fb g.pearl').first()).toBeAttached();
   expect(await page.locator('svg.fb animate, svg.fb animateTransform').count()).toBeGreaterThan(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -200,7 +203,7 @@ test('the guitar drops in and the page settles under it when the site opens, not
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/learn/3');
+  await page.goto('/caged/3');
   const banner = page.getByRole('banner');
   const drops = () => banner.evaluate((el) => el.getAnimations().length);
   // It starts above the window: pause at the start and the neck is out of sight.
@@ -219,8 +222,8 @@ test('the guitar drops in and the page settles under it when the site opens, not
   await settled(page);
   // Moving between pages keeps the guitar and the page still.
   await page.waitForFunction(() => !('intro' in document.documentElement.dataset));
-  await page.locator('nav.neck').getByRole('link', { name: 'Explorer' }).click();
-  await expect(page).toHaveURL(/\/explore$/);
+  await page.locator('nav.neck').getByRole('link', { name: 'Tuner' }).click();
+  await expect(page).toHaveURL(/\/tuner$/);
   expect(await drops()).toBe(0);
   expect(await page.locator('main').evaluate((m) => m.getAnimations({ subtree: true }).length)).toBe(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -232,13 +235,13 @@ test('the guitar drops in and the page settles under it when the site opens, not
 });
 
 test('the wood theme is the default, and the light page stays available and accessible', async ({ page }) => {
-  await page.goto('/learn/3');
+  await page.goto('/caged/3');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: 'View and sound settings' }).click();
   await page.getByRole('radio', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.keyboard.press('Escape');
-  await noSeriousA11y(page, 'light /learn/3');
+  await noSeriousA11y(page, 'light /caged/3');
   // The choice holds on the next visit, from the very first paint.
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -258,7 +261,7 @@ test('the navigation is a pinned guitar cut by the window: headstock home, steps
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/learn/3');
+  await page.goto('/caged/3');
   const banner = page.getByRole('banner');
   // Measure the guitar at rest, after it has dropped in.
   await banner.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
@@ -289,7 +292,10 @@ test('the navigation is a pinned guitar cut by the window: headstock home, steps
   // Every fret is visible on a wide screen (nothing hidden under the body).
   const tuner = await page.locator('nav.neck').getByRole('link', { name: 'Tuner' }).boundingBox();
   expect(tuner!.x + tuner!.width).toBeLessThanOrEqual(body!.x + 60);
-  await expect(page.locator('nav.neck').getByRole('link', { name: /Open chords/ })).toContainText('Next up');
+  // The rock course's steps are numbered pearls on a wide screen, named for screen readers and on hover.
+  const step1 = page.locator('nav.neck').getByRole('link', { name: 'Step 1: Power chords (next up)' });
+  await expect(step1).toHaveAttribute('title', 'Step 1: Power chords, next up');
+  await expect(step1.locator('.inlay.next')).toBeVisible();
   // Sound toggles, and View opens the settings.
   const sound = banner.getByRole('button', { name: /Sound (on|off)/ });
   const before = await sound.getAttribute('aria-pressed');
@@ -299,12 +305,12 @@ test('the navigation is a pinned guitar cut by the window: headstock home, steps
   await expect(page.getByRole('radiogroup', { name: 'Theme' })).toBeVisible();
   await page.keyboard.press('Escape');
   await banner.getByRole('link', { name: 'CAGED Lab home' }).click();
-  await expect(page).toHaveURL(/\/(learn\/1)?$/);
+  await expect(page).toHaveURL(/\/rock\/1$/);
 });
 
 test('scale library: 2NPS pentatonic boxes and 3NPS patterns, in any key, linkable and playable', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/learn/1');
+  await page.goto('/caged/1');
   await page.locator('nav.neck').getByRole('button', { name: 'Scales' }).click();
   await page
     .getByRole('dialog', { name: 'Scales' })
@@ -505,8 +511,8 @@ test('metronome: opened from the knob strip on any page, it plays on across page
   const mini = page.getByRole('region', { name: 'Now playing' });
   await expect(mini).toContainText('Metronome, 81 BPM');
   // Another page: it keeps playing.
-  await page.getByRole('navigation', { name: 'Lessons and tools' }).getByRole('link', { name: 'Explorer' }).click();
-  await expect(page).toHaveURL(/\/explore$/);
+  await page.getByRole('navigation', { name: 'Lessons and tools' }).getByRole('link', { name: 'Notebook' }).click();
+  await expect(page).toHaveURL(/\/notebook$/);
   await expect(mini).toContainText('Metronome, 81 BPM');
   // A page's own playback takes over from it.
   await page.goto('/scales');

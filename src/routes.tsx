@@ -1,6 +1,14 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { createBrowserRouter, isRouteErrorResponse, Link, Navigate, useParams, useRouteError } from 'react-router';
-import { nextStep } from './store/criteria';
+import {
+  createBrowserRouter,
+  isRouteErrorResponse,
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+  useRouteError,
+} from 'react-router';
+import { nextRockStep } from './store/criteria';
 import { useProgress } from './store/app';
 import { Layout } from './ui/Layout';
 import { PageHead } from './ui/controls';
@@ -11,6 +19,8 @@ const Step2 = lazy(() => import('./lessons/Step2'));
 const Step3 = lazy(() => import('./lessons/Step3'));
 const Step4 = lazy(() => import('./lessons/Step4'));
 const Step5 = lazy(() => import('./lessons/Step5'));
+const RockStep = lazy(() => import('./rock/RockStep'));
+const Notebook = lazy(() => import('./rock/Notebook'));
 const Explore = lazy(() => import('./explore/Explore'));
 const Scales = lazy(() => import('./scales/Scales'));
 const Practice = lazy(() => import('./practice/Practice'));
@@ -65,13 +75,33 @@ function Learn() {
       <C />
     </Suspense>
   ) : (
-    <Navigate to="/learn/1" replace />
+    <Navigate to="/caged/1" replace />
   );
 }
 
+/** The CAGED course lived at /learn/1–5 before the rock path took the frets: old links still land. */
+function OldLearn() {
+  const { n } = useParams();
+  const loc = useLocation();
+  return <Navigate to={`/caged/${n ?? 1}${loc.search}${loc.hash}`} replace />;
+}
+
+function Rock() {
+  const { n } = useParams();
+  const i = Number(n);
+  return i >= 1 && i <= 7 ? (
+    <Suspense key={i} fallback={<p className="muted">Loading…</p>}>
+      <RockStep n={i} />
+    </Suspense>
+  ) : (
+    <Navigate to="/rock/1" replace />
+  );
+}
+
+/** Home is the next rock step: the main course. */
 function Home() {
   const p = useProgress();
-  return <Navigate to={`/learn/${nextStep(p) ?? 1}`} replace />;
+  return <Navigate to={`/rock/${nextRockStep(p) ?? 1}`} replace />;
 }
 
 function NotFound() {
@@ -94,7 +124,10 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <Home /> },
-      { path: 'learn/:n', element: <Learn /> },
+      { path: 'rock/:n', element: <Rock /> },
+      { path: 'caged/:n', element: <Learn /> },
+      { path: 'learn/:n', element: <OldLearn /> },
+      { path: 'notebook', element: <Page C={Notebook} /> },
       { path: 'explore', element: <Page C={Explore} /> },
       { path: 'scales', element: <Page C={Scales} /> },
       { path: 'practice', element: <Page C={Practice} /> },

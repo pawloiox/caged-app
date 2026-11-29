@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { noSeriousA11y } from './helpers';
 
-for (const r of ['/learn/1', '/learn/2', '/learn/3', '/learn/5', '/explore', '/practice', '/train/shape', '/tuner']) {
+for (const r of ['/caged/1', '/caged/2', '/caged/3', '/caged/5', '/explore', '/practice', '/train/shape', '/tuner']) {
   test(`390px phone: ${r} fits, uses the upright neck and 44px targets`, async ({ page }) => {
     await page.goto(r);
     await expect(page.locator('h1')).toBeVisible();
@@ -23,7 +23,7 @@ for (const r of ['/learn/1', '/learn/2', '/learn/3', '/learn/5', '/explore', '/p
 }
 
 test('390px phone: Step 5 always has a Stop control in view, and never two', async ({ page }) => {
-  await page.goto('/learn/5');
+  await page.goto('/caged/5');
   await page.getByRole('button', { name: /Play the loop/ }).click();
   // The page's own bar is on screen: no floating mini-player on top of it.
   await expect(page.getByRole('region', { name: 'Now playing' })).toHaveCount(0);
@@ -34,7 +34,7 @@ test('390px phone: Step 5 always has a Stop control in view, and never two', asy
 });
 
 test('390px phone: shapes are reached with 44px jump buttons, not thin zone bars', async ({ page }) => {
-  await page.goto('/learn/3');
+  await page.goto('/caged/3');
   const jump = page.getByRole('group', { name: 'Jump to a shape' }).getByRole('button');
   await expect(jump.first()).toBeVisible();
   expect(await jump.count()).toBeGreaterThanOrEqual(5);
@@ -45,13 +45,13 @@ test('390px phone: shapes are reached with 44px jump buttons, not thin zone bars
 });
 
 test('390px phone: open-string cells on the upright neck are 44px tall', async ({ page }) => {
-  await page.goto('/learn/1');
+  await page.goto('/caged/1');
   const box = await page.getByRole('button', { name: /^high e string, open/ }).boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(44);
 });
 
 test('390px phone: Step 5 draws only the zone on the upright neck', async ({ page }) => {
-  await page.goto('/learn/5');
+  await page.goto('/caged/5');
   const board = page.locator('#p5-board svg');
   await expect(board).toBeVisible();
   // Default zone is frets 3–7: the window covers about frets 2–8, not the whole 15-fret neck.
@@ -77,7 +77,7 @@ test('390px phone: the guitar is a drawer from the right, opened with Menu', asy
   // Closed: the frets are out of sight and out of reach.
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   // It waits drawn just off the right edge, so it slides in at once, and inert, so nothing in it can be reached.
-  await expect(nav.getByRole('link', { name: 'Explorer' })).not.toBeInViewport();
+  await expect(nav.getByRole('link', { name: 'Tuner' })).not.toBeInViewport();
   await expect(nav).toHaveJSProperty('inert', true);
   const mb = (await menu.boundingBox())!;
   expect(mb.height).toBeGreaterThanOrEqual(44);
@@ -126,8 +126,8 @@ test('390px phone: the guitar is a drawer from the right, opened with Menu', asy
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   // A fret goes to its page and the drawer closes, with focus on the new heading.
   await menu.tap();
-  await nav.getByRole('link', { name: 'Explorer' }).tap();
-  await expect(page).toHaveURL(/\/explore$/);
+  await nav.getByRole('link', { name: 'Notebook' }).tap();
+  await expect(page).toHaveURL(/\/notebook$/);
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('h1')).toBeFocused();
 });
@@ -135,7 +135,7 @@ test('390px phone: the guitar is a drawer from the right, opened with Menu', asy
 test('390px phone: the metronome is an icon in the top row, and plays on through the drawer to another page', async ({
   page,
 }) => {
-  await page.goto('/learn/1');
+  await page.goto('/caged/1');
   const knob = page.getByRole('button', { name: /^Metronome/ });
   const box = (await knob.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);

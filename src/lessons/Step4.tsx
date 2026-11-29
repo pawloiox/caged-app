@@ -128,7 +128,7 @@ export default function Step4() {
           </>
         )}
       </Notes>
-      <NextLink to="/learn/5">make it musical</NextLink>
+      <NextLink to="/caged/5">make it musical</NextLink>
     </>
   );
 }

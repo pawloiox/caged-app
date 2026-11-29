@@ -343,7 +343,7 @@ export default function Step3() {
           <p className="muted">Tick “Roots only” and pick All shapes to see every C on the neck.</p>
         </Card>
       </Notes>
-      <NextLink to="/learn/4">any chord, any key</NextLink>
+      <NextLink to="/caged/4">any chord, any key</NextLink>
     </>
   );
 }

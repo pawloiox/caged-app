@@ -1,6 +1,30 @@
 import type { LabelMode } from '../theory/fingers';
 import type { MinorSpelling } from '../theory/spell';
+import type { ToneId } from '../audio/amp';
+import type { TuningId } from '../theory/tuning';
 import type { Stat } from '../train/leitner';
+
+/** A riff of the player's own, in the Notebook: the same compact tab as the rock path's riffs (src/rock/riff.ts). */
+export interface NotebookRiff {
+  id: string;
+  name: string;
+  /** The rock step it was written for, or null if written on its own. */
+  step: number | null;
+  tuning: TuningId;
+  tone: ToneId;
+  bpm: number;
+  /** One line of tab tokens per bar of 4/4. */
+  bars: string[];
+  created: number;
+  updated: number;
+}
+
+/** The rock path's progress. */
+export interface RockProgress {
+  /** Highest tempo-ladder rung ticked clean (1–4: 60, 75, 90 and 100% of the record's tempo), per riff or drill. */
+  ladder: Record<string, number>;
+  notebook: NotebookRiff[];
+}
 
 export interface PivotScore {
   clean: number;
@@ -14,7 +38,7 @@ export interface Tally {
 
 export interface Progress {
   version: 2;
-  /** 'step-1' … 'step-5' */
+  /** 'step-1' … 'step-5' (the CAGED course), 'rock-1' … 'rock-7' (the rock path) */
   steps: Record<string, boolean>;
   xp: number;
   /** Days (YYYY-MM-DD) with a full routine. */
@@ -35,6 +59,7 @@ export interface Progress {
   retention: { d1: Tally; d7: Tally };
   /** The player's own song for Step 5, as typed ("G D Em C"). */
   song: string;
+  rock: RockProgress;
   seen: {
     s1?: string[];
     s2?: number;
@@ -75,6 +100,10 @@ export interface Prefs {
   /** The metronome's tempo (BPM) and its beats per bar (1: every click the same, no accent), kept between visits. */
   metroBpm: number;
   metroBeats: MetroBeats;
+  /** The amp's Drive knob, 0…1 (0.5: each preset as voiced). */
+  drive: number;
+  /** How the player's guitar is tuned for the songs recorded half a step down: the app plays them at that pitch. */
+  ebGuitar: 'E' | 'Eb';
 }
 
 export type MetroBeats = 1 | 2 | 3 | 4 | 6;
@@ -94,6 +123,7 @@ export const defaultProgress = (): Progress => ({
   pivots: {},
   retention: { d1: { ok: 0, n: 0 }, d7: { ok: 0, n: 0 } },
   song: '',
+  rock: { ladder: {}, notebook: [] },
   seen: {},
 });
 
@@ -115,4 +145,6 @@ export const defaultPrefs = (): Prefs => ({
   fade: 'shapes',
   metroBpm: 80,
   metroBeats: 4,
+  drive: 0.5,
+  ebGuitar: 'Eb',
 });

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { engine } from '../src/audio/engine';
 import { learningRecord } from '../src/practice/record';
 import { planRoutine, weakestShape } from '../src/practice/plan';
+import { ROCK_STEPS } from '../src/rock/steps';
 import { recordStat, retentionBucket, updateProgress, useProgress, patchSeen } from '../src/store/app';
 import { normalizeProgress } from '../src/store/repository';
 import { defaultProgress, type Progress } from '../src/store/types';
@@ -192,8 +193,8 @@ describe('your own song', () => {
 
 describe('drill reviews', () => {
   it('links each drill to its step, with the tempo', () => {
-    expect(drillHref('major0', 80)).toBe('/learn/3?bpm=80#drill');
-    expect(drillHref('minor9', 60)).toBe('/learn/4?key=9&q=minor&bpm=60#drill');
+    expect(drillHref('major0', 80)).toBe('/caged/3?bpm=80#drill');
+    expect(drillHref('minor9', 60)).toBe('/caged/4?key=9&q=minor&bpm=60#drill');
     expect(parseDrillKey('dom73')).toBeNull();
     const stats = { 'link:major7': { r: 1, w: 0, box: 1, last: 0 }, 'shape:major:C': { r: 1, w: 0, box: 0, last: 0 } };
     expect(linkDue(stats, DAY)).toEqual(['link:major7']);
@@ -218,16 +219,29 @@ describe('adaptive routine', () => {
     expect(total(withStats(many))).toBe(15);
   });
 
+  it('warms up a due Hands drill, still in fifteen minutes', () => {
+    const t = now.getTime();
+    const id = ROCK_STEPS[0]!.drills[0]!.id;
+    const p = withStats({ ['hands:' + id]: { r: 1, w: 0, box: 1, last: t - 3 * DAY } });
+    const b = planRoutine(p, now);
+    expect(b[1]!.to).toBe('/rock/1#hands');
+    expect(b.length).toBe(5);
+    expect(total(p)).toBe(15);
+  });
+
   it('starts a new player on open chords and the C drill', () => {
     const b = planRoutine(defaultProgress(), now);
-    expect(b[0]!.to).toBe('/learn/1');
-    expect(b[1]!.to).toBe('/learn/3?bpm=60#drill');
+    expect(b[0]!.to).toBe('/caged/1');
+    expect(b[1]!.to).toBe('/caged/3?bpm=60#drill');
   });
 
   it('reviews first when items are due, naming a due step check', () => {
     const t = now.getTime();
     const b = planRoutine(
-      withStats({ 'step:3': { r: 1, w: 0, box: 1, last: t - 2 * DAY }, 'shape:major:G': { r: 0, w: 2, box: 0, last: t } }),
+      withStats({
+        'step:3': { r: 1, w: 0, box: 1, last: t - 2 * DAY },
+        'shape:major:G': { r: 0, w: 2, box: 0, last: t },
+      }),
       now,
     );
     expect(b[0]!.to).toBe('/train/review');
@@ -240,12 +254,12 @@ describe('adaptive routine', () => {
       withStats({ 'link:major7': { r: 1, w: 0, box: 1, last: t - 2 * DAY } }, { drills: { major0: 80, major7: 80 } }),
       now,
     );
-    expect(b[1]!.to).toBe('/learn/4?key=7&q=major&bpm=80#drill');
+    expect(b[1]!.to).toBe('/caged/4?key=7&q=major&bpm=80#drill');
   });
 
   it('pushes the slowest drilled key one tempo step up', () => {
     const b = planRoutine(withStats({}, { drills: { major0: 100, major2: 50 } }), now);
-    expect(b[1]!.to).toBe('/learn/4?key=2&q=major&bpm=60#drill');
+    expect(b[1]!.to).toBe('/caged/4?key=2&q=major&bpm=60#drill');
   });
 
   it('works on the weakest shape and plays your own song', () => {
@@ -257,7 +271,7 @@ describe('adaptive routine', () => {
     expect(weakestShape(p)!.shape).toBe('G');
     const b = planRoutine(p, now);
     expect(b[2]!.to).toBe('/train/build?shape=G');
-    expect(b[3]!.to).toMatch(/^\/learn\/5\?prog=own&zone=/);
+    expect(b[3]!.to).toMatch(/^\/caged\/5\?prog=own&zone=/);
   });
 });
 

@@ -312,7 +312,7 @@ export default function Step2() {
           ) : null}
         </Card>
       </Notes>
-      <NextLink to="/learn/3">map C up the whole neck</NextLink>
+      <NextLink to="/caged/3">map C up the whole neck</NextLink>
     </>
   );
 }

@@ -35,12 +35,12 @@ export async function noSeriousA11y(page: Page, label: string) {
   ).toEqual([]);
 }
 
+/** A CAGED step shows as done in the CAGED menu on the neck (wide screens). */
 export async function stepDone(page: Page, n: number) {
+  await page.locator('nav.neck').getByRole('button', { name: 'CAGED' }).click();
+  const name = ['Open chords', 'Movable shapes', 'C up the neck', 'Any key', 'Make it musical'][n - 1];
   await expect(
-    page.getByRole('link', {
-      name: new RegExp(
-        `${['Open chords', 'Movable shapes', 'C up the neck', 'Any key', 'Make it musical'][n - 1]} \\(completed\\)`,
-      ),
-    }),
+    page.getByRole('dialog', { name: 'CAGED' }).getByRole('link', { name: new RegExp(`${name}.* Done`) }),
   ).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.press('Escape');
 }

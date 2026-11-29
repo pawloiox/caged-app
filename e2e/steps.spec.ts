@@ -13,7 +13,7 @@ async function passRootTest(page: Page, c: string) {
 }
 
 test('Step 1: the no-labels root test completes the step (and the answer is hidden)', async ({ page }) => {
-  await page.goto('/learn/1');
+  await page.goto('/caged/1');
   await page.getByRole('button', { name: 'Test yourself on C' }).click();
   await expect(page.getByText('Roots hidden during the test.')).toBeVisible();
   await expect(page.getByText(/^Roots:/)).toHaveCount(0);
@@ -26,7 +26,7 @@ test('Step 1: the no-labels root test completes the step (and the answer is hidd
 });
 
 test('Step 1: a missed test never reveals the missing roots', async ({ page }) => {
-  await page.goto('/learn/1');
+  await page.goto('/caged/1');
   await page.getByRole('button', { name: 'Test yourself on C' }).click();
   await page.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(page.locator('.feedback.no')).toContainText('0 of 2 roots found');
@@ -40,7 +40,7 @@ test('Step 1: a missed test never reveals the missing roots', async ({ page }) =
 });
 
 test('Step 1 by keyboard only: arrows walk the frets, Enter marks', async ({ page }) => {
-  await page.goto('/learn/1');
+  await page.goto('/caged/1');
   await page.getByRole('button', { name: 'Test yourself on C' }).focus();
   await page.keyboard.press('Enter');
   // Focus moves to the next action, not back to <body>.
@@ -60,7 +60,7 @@ test('Step 1 by keyboard only: arrows walk the frets, Enter marks', async ({ pag
 });
 
 test('Step 2: three slide challenges, counted only after resting on the target', async ({ page }) => {
-  await page.goto('/learn/2');
+  await page.goto('/caged/2');
   const slider = page.getByLabel('Where your index finger sits (fret)');
   for (let k = 0; k < 3; k++) {
     const target = ((await page.locator('.callout strong').nth(1).textContent()) ?? '').replace(' major', '');
@@ -79,7 +79,7 @@ test('Step 2: three slide challenges, counted only after resting on the target',
 
 test('Step 3: shape check level 1 and a linking drill complete the step', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/learn/3');
+  await page.goto('/caged/3');
   const sec = page.getByRole('region', { name: 'Shape check' });
   await sec.getByRole('button', { name: /Start level 1/ }).click();
   // Level 1 shows the roots; screen readers hear them too.
@@ -116,7 +116,7 @@ test('Step 3: shape check level 1 and a linking drill complete the step', async 
 
 test('Step 4: three predictions and a drill in another key', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/learn/4');
+  await page.goto('/caged/4');
   for (const key of [7, 9, 2]) {
     await page
       .getByRole('radiogroup', { name: 'Key' })
@@ -138,7 +138,7 @@ test('Step 4: three predictions and a drill in another key', async ({ page }) =>
 
 test('Step 5: confirmed loops in two zones; chord cards explain each voicing; ear check runs', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/learn/5');
+  await page.goto('/caged/5');
   await expect(page.locator('.chord-card .why').first()).toContainText(/shape|Open/);
   await page.getByLabel('Tempo').fill('140');
   for (const zone of ['Frets 3–7', 'Frets 5–9']) {

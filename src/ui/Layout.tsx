@@ -6,11 +6,12 @@ import { listener, useMic } from '../audio/mic/listener';
 import { METRO_ID, stopPageLoop } from '../audio/metronome';
 import { stopLoop, usePlayer } from '../audio/transport';
 import { pauseRoutine, routineActive, startRoutine, useRoutine } from '../practice/routineStore';
-import { nextStep } from '../store/criteria';
+import { nextRockStep, nextStep } from '../store/criteria';
+import { ROCK_STEPS } from '../rock/steps';
 import { announce, setPrefs, toast, usePrefs, useProgress, useUi } from '../store/app';
 import { dueKeys } from '../train/leitner';
 import { fmtTime, streakOf } from '../theory/routine';
-import { NavScales } from './NavScales';
+import { NavMenu, useScalesItems, type NavItem } from './NavMenu';
 import { Check, Seg } from './controls';
 import { loadGrain } from '../fretboard/materials';
 import { isDue } from '../train/leitner';
@@ -25,20 +26,15 @@ const taper = (k: number) => +Math.pow(2, -k / 12).toFixed(3);
 /** The upper frets past the tools, each one a semitone's ratio narrower than the last. */
 const TAIL = Array.from({ length: 14 }, (_, k) => +(44 * Math.pow(2, -k / 12)).toFixed(1));
 
-/** Steps are fret positions on the neck; the tools sit past the 12th-fret inlay. */
-const STEPS = [
-  { to: '/learn/1', n: 1, t: 'Open chords' },
-  { to: '/learn/2', n: 2, t: 'Movable shapes' },
-  { to: '/learn/3', n: 3, t: 'C up the neck' },
-  { to: '/learn/4', n: 4, t: 'Any key' },
-  { to: '/learn/5', n: 5, t: 'Make it musical' },
-] as const;
-const TOOLS = [
-  { to: '/explore', t: 'Explorer' },
-  { to: '/scales', t: 'Scales' },
-  { to: '/practice', t: 'Routine' },
-  { to: '/train', t: 'Train' },
-  { to: '/tuner', t: 'Tuner' },
+/** The rock course's steps are fret positions on the neck; the tools sit past the 12th-fret inlay. */
+const STEPS = ROCK_STEPS.map((r) => ({ to: `/rock/${r.n}`, n: r.n, t: r.short }));
+/** The CAGED course, a side course now: its five steps and the Explorer, under one tool. */
+const CAGED = [
+  { n: 1, t: 'Open chords', d: 'The five open chords and where their roots sit.' },
+  { n: 2, t: 'Movable shapes', d: 'Each shape with a barre, so it moves anywhere.' },
+  { n: 3, t: 'C up the neck', d: 'C major in five shapes, nut to fret 15.' },
+  { n: 4, t: 'Any key', d: 'Where the C-A-G-E-D loop starts for each new chord.' },
+  { n: 5, t: 'Make it musical', d: 'Progressions in one area of the neck, shape to nearest shape.' },
 ] as const;
 
 /** Screens taller than wide, phone widths and phones held sideways (styles.css uses the same query): the neck is an
@@ -186,6 +182,27 @@ function ViewMenu() {
               aria-label="Metronome volume"
             />
           </label>
+          <label className="field">
+            <span className="field-label">Drive</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={p.drive}
+              onChange={(e) => setPrefs({ drive: Number(e.target.value) })}
+              aria-label="Drive, the amp's distortion on the rock course's riffs"
+            />
+          </label>
+          <Seg
+            value={p.ebGuitar}
+            options={[
+              ['Eb', 'Tuned down'],
+              ['E', 'Standard E'],
+            ]}
+            onChange={(v) => setPrefs({ ebGuitar: v })}
+            label="My guitar for E♭ songs"
+          />
           <Check checked={p.headphones} onChange={(v) => setPrefs({ headphones: v })}>
             I'm using headphones
           </Check>
@@ -366,11 +383,13 @@ export function Layout() {
     }
   };
 
-  const ns = nextStep(progress);
+  const ns = nextRockStep(progress);
+  const cagedNext = nextStep(progress);
   const st = streakOf(progress.days);
   const due = dueKeys(progress.stats).length;
   const rActive = routineActive(routineSt);
   const onPractice = loc.pathname.startsWith('/practice');
+  const scalesNav = useScalesItems();
 
   return (
     <>
@@ -393,7 +412,7 @@ export function Layout() {
         </Link>
         <nav
           id="site-nav"
-          className={`neck${drawer ? ' open' : ''}`}
+          className={`neck${drawer ? ' open' : ''}${phone ? '' : ' wide'}`}
           aria-label="Lessons and tools"
           ref={neckRef}
           // Out of reach while closed, from the moment its slide out is over.
@@ -422,53 +441,111 @@ export function Layout() {
               <span className="neck-wood" />
             </span>
             {STEPS.map((it, k) => {
-              const done = !!progress.steps['step-' + it.n];
-              // A finished step whose re-test is due: the pearl dulls until the skill is checked again.
-              const checkDue = done && isDue(progress.stats['step:' + it.n]);
+              const done = !!progress.steps['rock-' + it.n];
               const next = ns === it.n;
               return (
                 <NavLink
                   key={it.to}
                   to={it.to}
-                  className="fret"
+                  className="fret step"
+                  title={phone ? undefined : `Step ${it.n}: ${it.t}${next ? ', next up' : ''}`}
                   style={{ flexGrow: taper(k), ['--t' as string]: taper(k) }}
                 >
-                  <span className={`inlay${done ? ' done' : ''}${checkDue ? ' due' : ''}`} aria-hidden="true">
+                  <span className={`inlay${done ? ' done' : ''}${next ? ' next' : ''}`} aria-hidden="true">
                     {it.n}
                   </span>
                   <span className="fret-label">
                     <span className="sr-only">Step {it.n}: </span>
-                    {it.t}
-                    {done ? (
-                      <span className="sr-only">{checkDue ? ' (completed, check due)' : ' (completed)'}</span>
-                    ) : null}
+                    <span className="step-name">{it.t}</span>
+                    {done ? <span className="sr-only"> (completed)</span> : null}
+                    {next && !phone ? <span className="sr-only"> (next up)</span> : null}
                   </span>
-                  {next ? <span className="fret-sub">Next up</span> : null}
+                  {next && phone ? <span className="fret-sub">Next up</span> : null}
                 </NavLink>
               );
             })}
             <span className="twelfth" aria-hidden="true" />
-            {TOOLS.map((it, k) => {
-              const style = { flexGrow: taper(k + 6), ['--t' as string]: taper(k + 6) };
-              // Scales has two pages under it: the patterns and the finder.
-              if (it.to === '/scales') return <NavScales key={it.to} drawer={phone} style={style} />;
-              const sub =
-                it.to === '/train' && due
-                  ? `${due} due`
-                  : it.to === '/practice'
-                    ? rActive
-                      ? `${fmtTime(routineSt.remaining)} left${routineSt.running ? '' : ', paused'}`
-                      : st
-                        ? `${st}-day streak`
-                        : ''
-                    : '';
+            {(() => {
+              const style = (k: number) => ({ flexGrow: taper(k + 8), ['--t' as string]: taper(k + 8) });
+              const path = loc.pathname;
+              const caged: NavItem[] = [
+                ...CAGED.map((c) => ({
+                  to: `/caged/${c.n}`,
+                  t: `Step ${c.n}: ${c.t}`,
+                  d: (
+                    <>
+                      {c.d}
+                      {progress.steps['step-' + c.n]
+                        ? isDue(progress.stats['step:' + c.n])
+                          ? ' Done, check due.'
+                          : ' Done.'
+                        : cagedNext === c.n
+                          ? ' Next up.'
+                          : null}
+                    </>
+                  ),
+                  current: path === `/caged/${c.n}`,
+                })),
+                {
+                  to: '/explore',
+                  t: 'Explorer',
+                  d: 'Any chord in its five shapes, with the pentatonic around each.',
+                  current: path === '/explore',
+                },
+              ];
+              const cagedDue = CAGED.filter(
+                (c) => progress.steps['step-' + c.n] && isDue(progress.stats['step:' + c.n]),
+              ).length;
+              const routineSub = rActive
+                ? `${fmtTime(routineSt.remaining)} left${routineSt.running ? '' : ', paused'}`
+                : st
+                  ? `${st}-day streak`
+                  : '';
+              const practice: NavItem[] = [
+                {
+                  to: '/practice',
+                  t: 'Routine',
+                  d: routineSub
+                    ? `A daily plan. ${routineSub[0]!.toUpperCase()}${routineSub.slice(1)}.`
+                    : 'A daily plan, block by block.',
+                  current: path === '/practice',
+                },
+                {
+                  to: '/train',
+                  t: 'Train',
+                  d: due ? `Quick drills. ${due} due for review.` : 'Quick drills, reviewed on a schedule.',
+                  current: path === '/train',
+                },
+              ];
+              const scales = scalesNav;
               return (
-                <NavLink key={it.to} to={it.to} className="fret tool" style={style}>
-                  <span className="fret-label">{it.t}</span>
-                  {sub ? <span className="fret-sub">{sub}</span> : null}
-                </NavLink>
+                <>
+                  <NavMenu
+                    label="CAGED"
+                    items={caged}
+                    here={path.startsWith('/caged') || path === '/explore'}
+                    drawer={phone}
+                    style={style(0)}
+                    sub={cagedDue ? `${cagedDue} ${cagedDue > 1 ? 'checks' : 'check'} due` : undefined}
+                  />
+                  <NavMenu label="Scales" items={scales.items} here={scales.here} drawer={phone} style={style(1)} />
+                  <NavLink to="/notebook" className="fret tool" style={style(2)}>
+                    <span className="fret-label">Notebook</span>
+                  </NavLink>
+                  <NavMenu
+                    label="Practice"
+                    items={practice}
+                    here={path === '/practice' || path === '/train'}
+                    drawer={phone}
+                    style={style(3)}
+                    sub={rActive ? routineSub : due ? `${due} due` : routineSub}
+                  />
+                  <NavLink to="/tuner" className="fret tool" style={style(4)}>
+                    <span className="fret-label">Tuner</span>
+                  </NavLink>
+                </>
               );
-            })}
+            })()}
             <span className="fret-tail" aria-hidden="true">
               <span className="fret-tail-inner">
                 {TAIL.map((w, k) => (
@@ -558,7 +635,7 @@ export function Layout() {
       ) : rActive && !onPractice && !player.active ? (
         <div className="mini no-print" role="region" aria-label="Routine timer" inert={pageInert}>
           <span className="lbl">
-            Routine {routineSt.block + 1} of 4, {fmtTime(routineSt.remaining)} left
+            Routine {routineSt.block + 1} of {routineSt.plan?.length ?? 4}, {fmtTime(routineSt.remaining)} left
           </span>
           <button
             type="button"

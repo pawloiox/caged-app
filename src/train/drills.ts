@@ -15,6 +15,6 @@ export function parseDrillKey(key: string): { q: Quality; pc: number } | null {
 export function drillHref(key: string, bpm?: number): string {
   const d = parseDrillKey(key);
   const t = bpm ? `bpm=${bpm}` : '';
-  if (!d || (d.q === 'major' && d.pc === 0)) return `/learn/3${t ? '?' + t : ''}#drill`;
-  return `/learn/4?key=${d.pc}&q=${d.q}${t ? '&' + t : ''}#drill`;
+  if (!d || (d.q === 'major' && d.pc === 0)) return `/caged/3${t ? '?' + t : ''}#drill`;
+  return `/caged/4?key=${d.pc}&q=${d.q}${t ? '&' + t : ''}#drill`;
 }

@@ -51,11 +51,13 @@ export default function Practice() {
     <>
       <PageHead
         title="Today's practice"
-        lede="Fifteen minutes in four short blocks, every day, picked from what your answers say needs work. The timer keeps running while you open an exercise, and a chime tells you when to move on."
+        lede="Fifteen minutes in short blocks, every day, picked from what your answers say needs work. The timer keeps running while you open an exercise, and a chime tells you when to move on."
       />
       <div className="routine">
         <section className="timer-card" aria-label="Timer">
-          <p className="eyebrow">Block {r.block + 1} of 4</p>
+          <p className="eyebrow">
+            Block {r.block + 1} of {(r.plan ?? planned).length}
+          </p>
           <div className="big-time" role="timer" aria-label={`${fmtTime(remaining)} left in this block`}>
             {fmtTime(remaining)}
           </div>
@@ -129,7 +131,7 @@ export default function Practice() {
               </li>
             ))}
           </ul>
-          <p className="muted">Finish all four blocks without skipping to count a day.</p>
+          <p className="muted">Finish every block without skipping to count a day.</p>
         </Card>
         <Card title="Your data">
           <p>

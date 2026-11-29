@@ -403,7 +403,7 @@ export default function Step1() {
           </p>
         </Card>
       </Notes>
-      <NextLink to="/learn/2">make the shapes movable</NextLink>
+      <NextLink to="/caged/2">make the shapes movable</NextLink>
     </>
   );
 }
