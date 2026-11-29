@@ -37,8 +37,34 @@ const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six'] as const;
 export interface FinderState {
   picked: Pos[];
   root: number;
+  /** The match shown on the neck, by its id; the best fit when none is chosen (or the chosen one no longer fits). */
+  chosen: string | null;
 }
-export const EMPTY_FINDER: FinderState = { picked: [], root: ANY };
+export const EMPTY_FINDER: FinderState = { picked: [], root: ANY, chosen: null };
+
+/** The notes picked, by pitch class, lowest first. */
+const pcsOf = (picked: Pos[]) => [...new Set(picked.map((p) => pcAt(p.s, p.f)))].sort((a, b) => a - b);
+
+/** Every scale holding the notes picked, closest first, and the one shown on the neck. */
+function matchesOf(state: FinderState, pcs: number[]) {
+  const root = pcs.includes(state.root) ? state.root : ANY;
+  const lowest = state.picked.length ? pcAt(...lowestOf(state.picked)) : null;
+  const matches = pcs.length >= FIND_MIN_NOTES ? findScales(pcs, { root: root === ANY ? null : root, lowest }) : [];
+  const chosen = matches.find((m) => idOf(m) === state.chosen) ?? matches[0] ?? null;
+  return { root, lowest, matches, chosen };
+}
+
+/** One line on the notes picked, for the finder's button while it is folded away. */
+export function finderSummary(state: FinderState): string {
+  const pcs = pcsOf(state.picked);
+  if (pcs.length === 0) return 'Tap the notes you know on a neck and see every scale that holds them.';
+  if (pcs.length < FIND_MIN_NOTES)
+    return `You picked ${NUMBER[pcs.length]} ${pcs.length === 1 ? 'note' : 'notes'} so far.`;
+  const { chosen } = matchesOf(state, pcs);
+  return chosen
+    ? `${scaleLabel(chosen.sc, chosen.key)} fits the ${NUMBER[pcs.length] ?? pcs.length} notes you picked.`
+    : 'No scale holds all the notes you picked.';
+}
 
 /**
  * The scale finder: pick notes on the neck and see every scale, in any key, that holds them all. One match at a
@@ -54,19 +80,12 @@ export function Finder({
   onLearn: (m: ScaleMatch) => void;
 }) {
   const { picked } = state;
-  const [chosenId, setChosenId] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [rest, setRest] = useState(true);
 
-  const pcs = useMemo(() => [...new Set(picked.map((p) => pcAt(p.s, p.f)))].sort((a, b) => a - b), [picked]);
+  const pcs = useMemo(() => pcsOf(picked), [picked]);
   // A root that is no longer among the notes picked falls back to any.
-  const root = pcs.includes(state.root) ? state.root : ANY;
-  const lowest = picked.length ? pcAt(...lowestOf(picked)) : null;
-  const matches = useMemo(
-    () => (pcs.length >= FIND_MIN_NOTES ? findScales(pcs, { root: root === ANY ? null : root, lowest }) : []),
-    [pcs, root, lowest],
-  );
-  const chosen = matches.find((m) => idOf(m) === chosenId) ?? matches[0] ?? null;
+  const { root, lowest, matches, chosen } = useMemo(() => matchesOf(state, pcs), [state, pcs]);
   const shown = all ? matches : matches.slice(0, FIRST_MATCHES);
   // The chosen match stays in the list even when it is past the first few.
   if (chosen && !shown.includes(chosen)) shown.push(chosen);
@@ -205,7 +224,7 @@ export function Finder({
           <RadioGroup.Root
             className="matches"
             value={chosen ? idOf(chosen) : ''}
-            onValueChange={setChosenId}
+            onValueChange={(id) => onState({ ...state, chosen: id })}
             aria-label="Matching scales"
           >
             {shown.map((m) => {

@@ -29,6 +29,7 @@ import {
 import { Card, Check, Kbd, PageHead, Seg } from '../ui/controls';
 import { useHotkeys, useNeckDirection } from '../ui/hooks';
 import { EMPTY_FINDER, Finder, type FinderState } from './Finder';
+import { FinderFold } from './FinderFold';
 
 type Labels = 'iv' | 'note' | 'finger' | 'none';
 const LABELS: ReadonlyArray<readonly [Labels, string]> = [
@@ -153,41 +154,15 @@ export default function Scales() {
   };
   // Leaving the page stops the pattern; so does choosing another scale (its notes would no longer be on the board).
   useEffect(() => () => void (usePlayer.getState().id === PLAYER && stopLoop()), []);
-  useEffect(() => void (usePlayer.getState().id === PLAYER && stopLoop()), [sc.id, key, finding]);
+  useEffect(() => void (usePlayer.getState().id === PLAYER && stopLoop()), [sc.id, key]);
   useEffect(() => void (usePlayer.getState().id === PLAYER && setLoopBpm(bpm)), [bpm]);
 
-  useHotkeys(finding ? {} : { space: play, lower: () => go(place - 1), higher: () => go(place + 1) });
+  useHotkeys({ space: play, lower: () => go(place - 1), higher: () => go(place + 1) });
   const learn = (m: ScaleMatch) => {
     set({ scale: m.sc.id, key: m.key, p: 1, find: false });
-    // Back up to the top of the bench, where the patterns now are.
+    // Up to the top of the bench, where the patterns now are, as the finder folds away.
     requestAnimationFrame(() => boardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
-  const modeSeg = (
-    <div className="toolbar">
-      <Seg
-        value={finding ? 'find' : 'patterns'}
-        options={[
-          ['patterns', 'Scale patterns'],
-          ['find', 'Find a scale'],
-        ]}
-        onChange={(v) => set({ find: v === 'find' })}
-        label="Show"
-      />
-    </div>
-  );
-  if (finding)
-    return (
-      <>
-        <PageHead
-          title="Find a scale"
-          lede="Pick out the notes of a riff, a solo or a chord on the neck, and see every scale that holds them all, in any key. The closest fits come first, and those starting on your lowest note before the rest."
-        />
-        <section className="bench" aria-label="Scale finder" ref={boardRef}>
-          {modeSeg}
-          <Finder state={finder} onState={setFinder} onLearn={learn} />
-        </section>
-      </>
-    );
 
   // 2NPS: the hand moved up a fret when a top string's lower note takes the index finger above the box's start.
   const shift = nps === 2 && pat.notes.some((x, k) => x.s >= 4 && fingers[k] === '1' && x.f > Math.max(1, pat.lo));
@@ -200,7 +175,9 @@ export default function Scales() {
         lede="Every scale in every key, as the patterns guitarists learn it by: two notes per string for the pentatonic scales, three per string for the seven-note scales. Each pattern starts from a different note on the low E string, and together they cover the neck."
       />
       <section className="bench" aria-label="Scale patterns" ref={boardRef}>
-        {modeSeg}
+        <FinderFold open={finding} onOpen={(v) => set({ find: v })} state={finder}>
+          <Finder state={finder} onState={setFinder} onLearn={learn} />
+        </FinderFold>
         <div className="toolbar">
           <Seg<Nps>
             value={nps}

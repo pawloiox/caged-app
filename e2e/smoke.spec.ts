@@ -347,9 +347,19 @@ test('scale finder: tap notes on the neck and the scales holding them all are li
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/scales');
-  await page.getByRole('radio', { name: 'Find a scale' }).click();
+  // Folded away at the top of the patterns, its neck out of reach until it drops down.
+  const toggle = page.getByRole('button', { name: 'Find a scale' });
+  const fold = page.getByRole('region', { name: 'Scale finder' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toHaveAccessibleDescription(/^Tap the notes you know/);
+  await expect(fold).toBeHidden();
+  await toggle.click();
   await expect(page).toHaveURL(/find=1/);
-  await expect(page.locator('h1')).toHaveText('Find a scale');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(fold).toBeVisible();
+  // The patterns stay on the page, under it.
+  await expect(page.locator('h1')).toHaveText('Scale patterns');
+  await expect(page.locator('#scale-board')).toBeAttached();
   const cell = (s: number, f: number) => page.locator(`#find-board .hit[data-s="${s}"][data-f="${f}"]`);
   const now = page.locator('.finder-now');
   await expect(now).toContainText('Tap the notes you know');
@@ -390,16 +400,46 @@ test('scale finder: tap notes on the neck and the scales holding them all are li
   // Tapping a picked note takes it off.
   await cell(2, 5).click();
   await expect(page.locator('#find-board .dot:not(.dim)')).toHaveCount(4);
-  // Learning the chosen scale opens its patterns.
+  // Learning the chosen scale folds the finder away over its patterns, focus back on the button, which sums it up.
   await page.getByRole('button', { name: 'Learn the C major pentatonic patterns' }).click();
   await expect(page).not.toHaveURL(/find=1/);
   await expect(page.locator('#scale-board svg.fb')).toHaveAttribute('aria-label', /^C major pentatonic, pattern 1/);
-  // Back in the finder, the notes are still there, and Clear takes them all off.
-  await page.getByRole('radio', { name: 'Find a scale' }).click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  await expect(fold).toBeHidden();
+  await expect(toggle).toHaveAccessibleDescription('C major pentatonic fits the four notes you picked.');
+  // Dropped down again, the notes are still there; Escape folds it back up.
+  await toggle.click();
   await expect(page.locator('#find-board .dot:not(.dim)')).toHaveCount(4);
+  await page.locator('#find-board .hit[data-s="0"][data-f="5"]').focus();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  await toggle.click();
   await page.getByRole('button', { name: 'Clear the notes' }).click();
   await expect(page.locator('#find-board .dot')).toHaveCount(0);
   await noSeriousA11y(page, 'scale finder');
+});
+
+test('the scale finder drops down and folds up smoothly, and simply appears with reduced motion', async ({ page }) => {
+  await page.goto('/scales');
+  const drop = page.locator('.finder-drop');
+  const toggle = page.getByRole('button', { name: 'Find a scale' });
+  await toggle.click();
+  // Part way down, the fold is between nothing and the finder's full height.
+  await page.waitForTimeout(120);
+  const mid = await drop.evaluate((e) => e.getBoundingClientRect().height);
+  await expect(drop).toHaveAttribute('data-settled');
+  const full = await drop.evaluate((e) => e.getBoundingClientRect().height);
+  expect(mid).toBeGreaterThan(0);
+  expect(mid).toBeLessThan(full);
+  await toggle.click();
+  await expect.poll(() => drop.evaluate((e) => e.getBoundingClientRect().height)).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await toggle.click();
+  await page.waitForTimeout(30);
+  expect(await drop.evaluate((e) => e.getBoundingClientRect().height)).toBeCloseTo(full, 0);
 });
 
 test('wide, short windows keep the neck on top; any screen taller than wide gets the Menu drawer', async ({ page }) => {
