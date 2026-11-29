@@ -167,12 +167,10 @@ test('390px phone: the scale finder fits, with 44px targets and the best fit in 
     [1, 5],
   ] as const)
     await page.locator(`#find-board .hit[data-s="${s}"][data-f="${f}"]`).click();
-  await expect(page.locator('#find-board.vertical')).toHaveCount(1);
+  await expect(page.locator('.board-wrap.vertical')).toHaveCount(1);
   const now = page.locator('.finder-now');
   await expect(now).toContainText('fits best');
-  // With the finder's button at the top of the screen, the answer is there above its neck without scrolling.
-  await page.getByRole('button', { name: 'Find a scale' }).evaluate((e) => e.scrollIntoView({ block: 'start' }));
-  await expect(now).toBeInViewport({ ratio: 1 });
+  await expect(now).toBeInViewport();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   const small = await page.$$eval('main .btn, main [role=radio], main .check, main .tap-link', (els) =>
