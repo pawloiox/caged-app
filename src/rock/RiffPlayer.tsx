@@ -43,7 +43,8 @@ function usePlayhead(anchor: Playhead | null, playing: boolean, offset: number, 
 
 /**
  * One riff or drill: hear it, see it as tab and on the neck, loop it at a rung of the tempo ladder, and tick the
- * rung once it is clean. Ticking a rung opens the next; the last rung is the record's own tempo.
+ * rung once it is clean. Every rung is open, so a part that is already easy can start higher: ticking a rung counts
+ * the slower ones as clean too, and moves the loop up to the next. The last rung is the record's own tempo.
  */
 export function RiffPlayer({ riff, kind }: { riff: Riff; kind: 'riff' | 'drill' }) {
   const id = 'rock:' + riff.id;
@@ -181,14 +182,13 @@ export function RiffPlayer({ riff, kind }: { riff: Riff; kind: 'riff' | 'drill' 
             setRung(r);
             if (playing) start(rungBpm(riff.bpm, r));
           }}
-          disabled={(r) => r > best + 1}
           options={LADDER_PCT.map((pct, i) => [
             i + 1,
             <span key={pct} className="rung">
               {best > i ? <span aria-hidden="true">✓ </span> : null}
               {rungBpm(riff.bpm, i + 1)}
               <span className="rung-pct"> ({pct}%)</span>
-              {best > i ? <span className="sr-only"> ticked</span> : r(i, best)}
+              {best > i ? <span className="sr-only"> ticked</span> : null}
             </span>,
           ])}
         />
@@ -226,6 +226,3 @@ export function RiffPlayer({ riff, kind }: { riff: Riff; kind: 'riff' | 'drill' 
     </section>
   );
 }
-
-/** Screen-reader text for a rung still locked. */
-const r = (i: number, best: number) => (i > best ? <span className="sr-only"> locked</span> : null);

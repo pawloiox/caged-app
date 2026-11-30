@@ -31,9 +31,10 @@ play this music, improvise in it, and later compose in it.
    6. *Write one*: a prompt to write a riff in the style, saved to the Notebook.
 5. **No mic in the rock path.** Bends are matched by ear: the app plays the target note.
 6. **Tempo ladder.** Each riff and drill loops at 60%, 75%, 90% and 100% of the record's tempo. The user ticks a
-   rung when it is clean, which unlocks the next. A step is done when its riffs are ticked at full speed and one
-   riff of the user's own is in the Notebook. Ticked drills come back in the Routine and Train on a spaced
-   schedule, a little faster each time.
+   rung when it is clean, and the loop moves up to the next. Every rung is open (the user asked on 2026-11-30): an
+   easy part can start on a faster rung, and ticking it counts the slower ones as clean. A step is done when its
+   riffs are ticked at full speed and one riff of the user's own is in the Notebook. Ticked drills come back in
+   the Routine and Train on a spaced schedule, a little faster each time.
 7. **Original tunings.** Each riff carries its tuning (E standard, E♭ standard, drop D). The Tuner offers it.
    For E♭ songs the user says whether the guitar is in E or E♭: the shapes are the same, only the pitch the app
    plays changes. Drop D riffs stay in drop D.

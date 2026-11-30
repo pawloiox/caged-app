@@ -207,7 +207,7 @@ export default function RockStep({ n }: { n: number }) {
           {
             title: 'Play each riff at the record’s tempo',
             detail:
-              'Loop it slow, tick the rung once it is clean, and climb: 60, 75, 90 and finally 100% of the record’s tempo.',
+              'Loop it slow, tick the rung once it is clean, and climb: 60, 75, 90 and finally 100% of the record’s tempo. If a riff is already easy, start on a faster rung: ticking it counts the slower ones too.',
             done: step.riffs.every((r) => (ladder[r.id] ?? 0) >= full),
             progress: (
               <ul className="pchips" aria-label="Riffs at the record's tempo">

@@ -13,14 +13,14 @@ test('home opens the rock course at Step 1, and old CAGED addresses still work',
   await expect(page).toHaveURL(/\/rock\/1$/);
 });
 
-test('Step 1: a riff climbs its tempo ladder one clean rung at a time', async ({ page }) => {
+test('Step 1: a riff climbs its tempo ladder, and an easy one can skip the slow rungs', async ({ page }) => {
   await page.goto('/rock/1');
   const riff = page.getByRole('region', { name: /Iron Man/ });
   await expect(riff.getByRole('figure', { name: 'Iron Man as tab' })).toBeVisible();
   const ladder = riff.getByRole('radiogroup', { name: 'Tempo ladder' });
-  // Only the first rung is open: 60% of the record's 76 BPM.
+  // It starts on the first rung, 60% of the record's 76 BPM, but every rung is open.
   await expect(ladder.getByRole('radio', { name: /^46/ })).toBeChecked();
-  await expect(ladder.getByRole('radio', { name: /^57/ })).toBeDisabled();
+  await expect(ladder.getByRole('radio', { name: /^76/ })).toBeEnabled();
   await riff.getByRole('button', { name: 'Loop it at 46 BPM' }).click();
   await expect(riff.getByRole('button', { name: 'Stop' })).toBeVisible();
   // After the count-in (four beats at 46 BPM), the playhead walks the tab.
@@ -30,6 +30,12 @@ test('Step 1: a riff climbs its tempo ladder one clean rung at a time', async ({
   await expect(ladder.getByRole('radio', { name: /^57/ })).toBeChecked();
   await expect(ladder.getByRole('radio', { name: /^46.*ticked/ })).toBeVisible();
   await expect(page.locator('.xp b')).toHaveText('10');
+  // Too easy: jump to 90% and tick it, and the rung skipped counts as clean too.
+  await ladder.getByRole('radio', { name: /^68/ }).click();
+  await expect(riff.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await riff.getByRole('button', { name: 'I played it clean at 68 BPM' }).click();
+  await expect(ladder.getByRole('radio', { name: /^76/ })).toBeChecked();
+  await expect(ladder.getByRole('radio', { name: /^57.*ticked/ })).toBeVisible();
   await riff.getByRole('button', { name: 'Stop' }).click();
   // Not finished till both riffs are at the record's tempo and a riff of your own is written.
   await expect(page.locator('.plan-list > li.done')).toHaveCount(0);

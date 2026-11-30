@@ -18,7 +18,7 @@ export function Seg<T extends string | number>({
   onChange: (v: T) => void;
   label: string;
   className?: string;
-  /** Options that can't be chosen yet (a tempo-ladder rung still locked). */
+  /** Options that can't be chosen right now. */
   disabled?: (v: T) => boolean;
 }) {
   // Underlined choices don't show where one group ends and the next begins, so each group carries its name.
