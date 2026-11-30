@@ -3199,9 +3199,20 @@ table.shapes button.rowbtn {
   margin: 0;
   min-width: 0;
 }
+/* The string names stand still beside the tab; only the bars scroll. */
+.tab-wrap {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+.tab-wrap > .tab-names {
+  padding-top: 4px;
+}
 .tab-scroll,
 .nb-grid {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
   padding: 4px 0 8px;
   font-variant-numeric: tabular-nums;
@@ -3271,7 +3282,8 @@ table.shapes button.rowbtn {
 .tab-col.beat:not(:first-child) {
   box-shadow: inset 1px 0 0 color-mix(in srgb, var(--line) 80%, transparent);
 }
-.tab-col.now {
+.tab-col.playing {
+  /* Light only: the column keeps its exact size, so nothing beside it moves. */
   background: color-mix(in srgb, var(--ink) 14%, transparent);
   border-radius: 4px;
 }

@@ -24,7 +24,7 @@ test('Step 1: a riff climbs its tempo ladder one clean rung at a time', async ({
   await riff.getByRole('button', { name: 'Loop it at 46 BPM' }).click();
   await expect(riff.getByRole('button', { name: 'Stop' })).toBeVisible();
   // After the count-in (four beats at 46 BPM), the playhead walks the tab.
-  await expect(page.locator('.tab-col.now').first()).toBeVisible({ timeout: 12_000 });
+  await expect(page.locator('.tab-col.playing').first()).toBeVisible({ timeout: 12_000 });
   await riff.getByRole('button', { name: 'I played it clean at 46 BPM' }).click();
   // Ticking moves the loop up a rung, playing on.
   await expect(ladder.getByRole('radio', { name: /^57/ })).toBeChecked();
@@ -34,6 +34,27 @@ test('Step 1: a riff climbs its tempo ladder one clean rung at a time', async ({
   // Not finished till both riffs are at the record's tempo and a riff of your own is written.
   await expect(page.locator('.plan-list > li.done')).toHaveCount(0);
   await noSeriousA11y(page, 'rock step 1');
+});
+
+test('the tab turns its page to follow the playhead, and the lit column never changes size', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/rock/1');
+  const riff = page.getByRole('region', { name: /Iron Man/ });
+  const scroll = riff.locator('.tab-scroll');
+  // Four bars are wider than the page: the last one starts out of sight.
+  expect(await scroll.evaluate((el) => el.scrollWidth > el.clientWidth && el.scrollLeft === 0)).toBe(true);
+  const widths = () => riff.locator('.tab-col').evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect().width));
+  const before = await widths();
+  await riff.getByRole('radiogroup', { name: 'Loop' }).getByRole('radio', { name: 'Bar 4' }).click();
+  await riff.getByRole('button', { name: 'Loop it at 46 BPM' }).click();
+  const lit = riff.locator('.tab-col.playing');
+  await expect(lit).toHaveCount(1, { timeout: 12_000 });
+  // The tab scrolled by itself until the playing column is on screen, and the names stayed beside it.
+  await expect.poll(() => scroll.evaluate((el) => el.scrollLeft), { timeout: 5_000 }).toBeGreaterThan(0);
+  await expect(lit).toBeInViewport();
+  await expect(riff.locator('.tab-names')).toBeInViewport();
+  expect(await widths()).toEqual(before);
+  await riff.getByRole('button', { name: 'Stop' }).click();
 });
 
 test('Step 1: write a riff in the Notebook, by tapping and by typing, and it counts for the step', async ({ page }) => {

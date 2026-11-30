@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { AMP, type ToneId } from '../audio/amp';
 import { engine } from '../audio/engine';
@@ -14,6 +14,7 @@ import { playEvent, playRiff, stopRiff, type Playhead } from './play';
 import { asciiTab, checkRiff, powerChord, riffEvents, type RiffNote } from './riff';
 import { NB_BAR, barsToSlots, emptySlots, regrid, slotsToBars, type Slot } from './slots';
 import { ROCK_STEPS } from './steps';
+import { TabNames, useFollowCol } from './TabView';
 
 const PLAY_ID = 'notebook';
 const TONES: ToneId[] = ['clean', 'crunch', 'lead', 'high', 'brown'];
@@ -206,6 +207,10 @@ export default function Notebook() {
     return () => cancelAnimationFrame(raf);
   }, [anchor, playing, draft.slots.length, draft.grid]);
 
+  // The tab follows the slot playing, or the cursor while it is still.
+  const gridRef = useRef<HTMLDivElement>(null);
+  useFollowCol(gridRef, now ?? cursor);
+
   const save = () => {
     const name = draft.name.trim() || 'Untitled riff';
     saveNotebookRiff({
@@ -388,51 +393,50 @@ export default function Notebook() {
             />
           </div>
 
-          <div
-            className="nb-grid"
-            role="listbox"
-            aria-label={`Slots, ${draft.grid === 2 ? 'eighths' : 'sixteenths'}. Arrows move, M palm-mutes, Delete clears.`}
-            aria-activedescendant={`nb-slot-${cursor}`}
-            tabIndex={0}
-            onKeyDown={keys}
-          >
-            <div className="tab-names" aria-hidden="true">
-              <span className="tab-mute-name">Mute</span>
-              {[5, 4, 3, 2, 1, 0].map((s) => (
-                <span key={s}>{names[s]}</span>
+          <div className="tab-wrap">
+            <TabNames names={names} />
+            <div
+              ref={gridRef}
+              className="nb-grid"
+              role="listbox"
+              aria-label={`Slots, ${draft.grid === 2 ? 'eighths' : 'sixteenths'}. Arrows move, M palm-mutes, Delete clears.`}
+              aria-activedescendant={`nb-slot-${cursor}`}
+              tabIndex={0}
+              onKeyDown={keys}
+            >
+              {Array.from({ length: barCount }, (_, b) => (
+                <div key={b} className="tab-bar" style={{ ['--cols' as string]: per }}>
+                  {draft.slots.slice(b * per, (b + 1) * per).map((s, k) => {
+                    const i = b * per + k;
+                    return (
+                      <div
+                        key={i}
+                        id={`nb-slot-${i}`}
+                        role="option"
+                        aria-selected={i === cursor}
+                        data-col={i}
+                        className={`tab-col${i === cursor ? ' sel' : ''}${i === now ? ' playing' : ''}${(k * draft.grid) % 4 === 0 ? ' beat' : ''}`}
+                        onClick={() => setCursor(i)}
+                      >
+                        {/* Its name in words; the frets drawn are for the eye. */}
+                        <span className="sr-only">{`${slotName(i)}: ${slotDesc(s)}`}</span>
+                        <span className="tab-mute" aria-hidden="true">
+                          {s.mute ? '▁' : ''}
+                        </span>
+                        {[5, 4, 3, 2, 1, 0].map((str) => {
+                          const n = s.notes.find((x) => x.s === str);
+                          return (
+                            <span key={str} aria-hidden="true">
+                              {n ? n.f : ''}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
               ))}
             </div>
-            {Array.from({ length: barCount }, (_, b) => (
-              <div key={b} className="tab-bar" style={{ ['--cols' as string]: per }}>
-                {draft.slots.slice(b * per, (b + 1) * per).map((s, k) => {
-                  const i = b * per + k;
-                  return (
-                    <div
-                      key={i}
-                      id={`nb-slot-${i}`}
-                      role="option"
-                      aria-selected={i === cursor}
-                      className={`tab-col${i === cursor ? ' sel' : ''}${i === now ? ' now' : ''}${(k * draft.grid) % 4 === 0 ? ' beat' : ''}`}
-                      onClick={() => setCursor(i)}
-                    >
-                      {/* Its name in words; the frets drawn are for the eye. */}
-                      <span className="sr-only">{`${slotName(i)}: ${slotDesc(s)}`}</span>
-                      <span className="tab-mute" aria-hidden="true">
-                        {s.mute ? '▁' : ''}
-                      </span>
-                      {[5, 4, 3, 2, 1, 0].map((str) => {
-                        const n = s.notes.find((x) => x.s === str);
-                        return (
-                          <span key={str} aria-hidden="true">
-                            {n ? n.f : ''}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
           </div>
           <p className="nb-sel" aria-live="off">
             <strong>{slotName(cursor)}</strong>: {slotDesc(cur)}
