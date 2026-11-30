@@ -51,8 +51,15 @@ test('the tab turns its page to follow the playhead, and the lit column never ch
   await expect(lit).toHaveCount(1, { timeout: 12_000 });
   // The tab scrolled by itself until the playing column is on screen, and the names stayed beside it.
   await expect.poll(() => scroll.evaluate((el) => el.scrollLeft), { timeout: 5_000 }).toBeGreaterThan(0);
-  await expect(lit).toBeInViewport();
-  await expect(riff.locator('.tab-names')).toBeInViewport();
+  const inside = () =>
+    scroll.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const c = el.querySelector('.tab-col.playing')?.getBoundingClientRect();
+      return !!c && c.left >= box.left && c.right <= box.right;
+    });
+  await expect.poll(inside, { timeout: 5_000 }).toBe(true);
+  // The string names sit outside the scroll, so they never move.
+  expect(await riff.locator('.tab-names').evaluate((n) => n.closest('.tab-scroll'))).toBeNull();
   expect(await widths()).toEqual(before);
   await riff.getByRole('button', { name: 'Stop' }).click();
 });

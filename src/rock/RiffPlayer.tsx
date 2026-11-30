@@ -129,7 +129,7 @@ export function RiffPlayer({ riff, kind }: { riff: Riff; kind: 'riff' | 'drill' 
   };
 
   return (
-    <section className={`riff ${kind}`} aria-labelledby={heading}>
+    <section className={`riff riff-${kind}`} aria-labelledby={heading}>
       <header className="riff-head">
         <h3 id={heading} className="riff-title">
           {riff.song}

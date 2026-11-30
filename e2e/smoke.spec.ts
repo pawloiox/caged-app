@@ -295,7 +295,7 @@ test('the navigation is a pinned guitar cut by the window: headstock home, steps
   // The rock course's steps are numbered pearls on a wide screen, named for screen readers and on hover.
   const step1 = page.locator('nav.neck').getByRole('link', { name: 'Step 1: Power chords (next up)' });
   await expect(step1).toHaveAttribute('title', 'Step 1: Power chords, next up');
-  await expect(step1.locator('.inlay.next')).toBeVisible();
+  await expect(step1.locator('.inlay.up-next')).toBeVisible();
   // Sound toggles, and View opens the settings.
   const sound = banner.getByRole('button', { name: /Sound (on|off)/ });
   const before = await sound.getAttribute('aria-pressed');

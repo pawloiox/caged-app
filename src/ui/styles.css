@@ -3450,7 +3450,7 @@ table.shapes button.rowbtn {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.neck.wide .inlay.next {
+.neck.wide .inlay.up-next {
   box-shadow:
     0 0 0 2px rgba(28, 14, 7, 0.6),
     0 0 0 3.5px #f1ebe1;

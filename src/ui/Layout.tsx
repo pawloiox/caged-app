@@ -451,7 +451,7 @@ export function Layout() {
                   title={phone ? undefined : `Step ${it.n}: ${it.t}${next ? ', next up' : ''}`}
                   style={{ flexGrow: taper(k), ['--t' as string]: taper(k) }}
                 >
-                  <span className={`inlay${done ? ' done' : ''}${next ? ' next' : ''}`} aria-hidden="true">
+                  <span className={`inlay${done ? ' done' : ''}${next ? ' up-next' : ''}`} aria-hidden="true">
                     {it.n}
                   </span>
                   <span className="fret-label">
