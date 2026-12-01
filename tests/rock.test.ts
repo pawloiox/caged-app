@@ -13,6 +13,7 @@ import {
   setLen,
   type Bar,
 } from '../src/rock/beats';
+import { chordName } from '../src/rock/describe';
 import { linkEvents } from '../src/rock/play';
 import { beamGroups, layoutScore } from '../src/rock/score';
 import { ALL_RIFFS, ROCK_STEPS } from '../src/rock/steps';
@@ -24,6 +25,15 @@ describe('riffs as data', () => {
   it('every riff and drill in the course reads, fills its bars and stays on the neck', () => {
     expect(ALL_RIFFS.length).toBeGreaterThan(0);
     for (const r of ALL_RIFFS) expect(checkRiff(r), r.id).toEqual([]);
+  });
+  it('names power chords right side up and upside down', () => {
+    const name = (bar: string) => chordName(riffEvents({ bars: [bar], tuning: 'E', meter: [4, 4] })[0]!.notes, 'E');
+    expect(name('E7p/1')).toBe('B5');
+    expect(name('E7P/1')).toBe('B5');
+    // Smoke on the Water's fourths: the 5th under the root.
+    expect(name('A5+D5/1')).toBe('G5');
+    expect(name('D3+G3/1')).toBe('B♭5');
+    expect(name('A5+D4/1')).toBe('D F♯');
   });
   it('riff ids are unique and safe as review keys', () => {
     const ids = ALL_RIFFS.map((r) => r.id);

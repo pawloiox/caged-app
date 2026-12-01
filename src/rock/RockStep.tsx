@@ -280,7 +280,7 @@ export default function RockStep({ n }: { n: number }) {
       <Part n={6} title="Write one">
         <p>
           {n === 1
-            ? 'Write a two-bar riff in E or G: power chords on the low E string only, at least one palm-muted chug, and the blue note somewhere on the way. Iron Man and Smoke on the Water are both built like that.'
+            ? 'Write a two-bar riff in E or G: power chords on the low E string only, at least one palm-muted chug, and the blue note somewhere on the way. Iron Man slides its chords along the low E string; Smoke on the Water leans on the blue note.'
             : ''}
         </p>
         <p>

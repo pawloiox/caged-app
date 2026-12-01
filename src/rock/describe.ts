@@ -18,7 +18,7 @@ export const lenName = (len: number): string => LEN_NAME[len] ?? `${len} sixteen
 
 export const noteName = (n: RiffNote, tuning: TuningId): string => NAMES[(TUNINGS[tuning].open[n.s]! + n.f) % 12]!;
 
-/** A chord's name from its notes: a root with its 5th (and octave) is a power chord, "B5"; one note is its name. */
+/** A chord's name from its notes: a root with its 5th (and octave, or the 5th under it) is a power chord, "B5"; one note is its name. */
 export function chordName(notes: readonly RiffNote[], tuning: TuningId): string {
   if (!notes.length) return '';
   const open = TUNINGS[tuning].open;
@@ -28,6 +28,8 @@ export function chordName(notes: readonly RiffNote[], tuning: TuningId): string 
   const name = NAMES[root % 12]!;
   if (notes.length === 1) return name;
   if (ivs.size === 2 && ivs.has(0) && ivs.has(7)) return name + '5';
+  // A 4th is a power chord upside down, the 5th under the root: D under G is G5.
+  if (ivs.size === 2 && ivs.has(0) && ivs.has(5)) return NAMES[(root + 5) % 12]! + '5';
   return notes.map((n) => noteName(n, tuning)).join(' ');
 }
 

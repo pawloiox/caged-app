@@ -61,10 +61,10 @@ test('the tab is engraved in lines that wrap, and the playing beat is lit withou
   // The rhythm is written under the staff, and the first line carries the time and the tempo.
   await expect(score.locator('.ts-meter')).toHaveCount(1);
   await expect(score.getByText('♩ = 76')).toHaveCount(1);
-  await riff.getByRole('radiogroup', { name: 'Loop' }).getByRole('radio', { name: 'Bar 4' }).click();
+  await riff.getByRole('radiogroup', { name: 'Loop' }).getByRole('radio', { name: 'Bar 2' }).click();
   await riff.getByRole('button', { name: 'Loop it at 46 BPM' }).click();
   await expect(riff.locator('.ts-playing')).toHaveCount(1, { timeout: 12_000 });
-  // The band is on screen and over bar 4's line.
+  // The band is on screen and over bar 2's line.
   await expect(riff.locator('.ts-playing')).toBeInViewport();
   expect(await frets()).toEqual(before);
   await riff.getByRole('button', { name: 'Stop' }).click();

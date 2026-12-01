@@ -28,15 +28,10 @@ export const IRON_MAN: Riff = {
   tone: 'crunch',
   bpm: 76,
   meter: [4, 4],
-  // B5, D5 D5, E5 E5, then G5 F♯5 back and forth, and D5 D5 E5 E5 again: every chord rooted on the low E string.
-  bars: [
-    'E7P/2 E10P/4 E10P',
-    'E12P/4 E12P E15P/8 E14P E15P E14P',
-    'E15P/8 E14P E15P E14P E10P/4 E10P',
-    'E12P/4 E12P/2.',
-  ],
-  note: 'Slow and heavy: let each chord ring for its full length, and move up the low E string without lifting the shape.',
-  unchecked: true,
+  // Checked against the Guitar Pro transcription. B5, D5 D5, E5 E5, then G5 F♯5 G5 F♯5 G5, D5 D5, E5 E5: root and 5th
+  // only, no octave, every chord on the low E string, and most of them slide into the next.
+  bars: ['E7ps/4 E10p/8. r/16 E10ps/8 E12p/8 E12ps/4', 'E15ps/16 E14p E15ps E14p E15ps/8 E10p E10ps E12p E12p/4'],
+  note: 'Keep one shape and slide it: B5 up to D5, D5 up to E5, and the quick G5 to F♯5 shakes are slides too. The 16th rest after the first D5 is the hiccup that makes it Iron Man.',
 };
 
 export const SMOKE: Riff = {
@@ -47,12 +42,17 @@ export const SMOKE: Riff = {
   part: 'Main riff',
   tuning: 'E',
   tone: 'crunch',
-  bpm: 112,
+  bpm: 114,
   meter: [4, 4],
-  // G5 B♭5 C5, G5 B♭5 D♭5 C5, G5 B♭5 C5, B♭5 G5: Blackmore plays it as two-note fourths; here as power chords.
-  bars: ['E3p/4 E6p E8p/2', 'E3p/4 E6p E9p/8 E8p/4.', 'E3p/4 E6p E8p/2', 'E6p/4 E3p/2.'],
-  note: 'The ♭5 (D♭, fret 9) in bar 2 is the blue note that makes it sound sinister. Hit it and slide straight back to C.',
-  unchecked: true,
+  // Checked against the Guitar Pro transcription. Blackmore plays it as fourths on the D and G strings (a power chord
+  // upside down, the 5th under the root), G5 B♭5 C5, then B♭5 D♭5 C5 off the beat, with muted strums (x) between.
+  bars: [
+    'A5+D5/4 D3+G3/4 D5+G5/4 Dx+Gx/8 A5+D5/8',
+    'r/8 D3+G3/8 r/8 D6+G6/8 D5+G5/4 Dx+Gx/4',
+    'A5+D5/4 D3+G3/4 D5+G5/4 Dx+Gx/8 D3+G3/8',
+    'r/8 A5+D5/4. A5t+D5t/4 Ax+Dx/4',
+  ],
+  note: 'Two fingers, one fret, two strings: play each pair with your fingers, not a pick, the way Blackmore does. The D♭ in bar 2 (fret 6) is the blue note; it comes off the beat, after a rest, so count the gaps.',
 };
 
 const drill = (d: Omit<Riff, 'artist' | 'album' | 'part' | 'tuning'> & Partial<Pick<Riff, 'tuning'>>): Riff => ({
