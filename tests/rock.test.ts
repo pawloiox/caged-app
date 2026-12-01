@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { AMP, clipCurve, driveGain } from '../src/audio/amp';
-import { asciiTab, barLen, checkRiff, powerChord, riffEvents, riffMidi } from '../src/rock/riff';
-import { barsToSlots, emptySlots, regrid, slotsToBars } from '../src/rock/slots';
+import { asciiTab, barLen, checkRiff, noteToken, powerChord, riffEvents, riffMidi } from '../src/rock/riff';
+import {
+  barsToBeats,
+  beatName,
+  beatsToBars,
+  beatsToEvents,
+  emptyBar,
+  fitForWriting,
+  rebar,
+  restsBetween,
+  setLen,
+  type Bar,
+} from '../src/rock/beats';
+import { linkEvents } from '../src/rock/play';
+import { beamGroups, layoutScore } from '../src/rock/score';
 import { ALL_RIFFS, ROCK_STEPS } from '../src/rock/steps';
 import { normalizePrefs, normalizeProgress } from '../src/store/repository';
 import { nextRockStep, rockStepDone, STEP_CRITERIA } from '../src/store/criteria';
@@ -70,40 +83,140 @@ describe('riffs as data', () => {
   });
 });
 
-describe('the Notebook grid', () => {
-  it('turns slots into tokens and back without losing anything', () => {
-    const slots = emptySlots(2, 2);
-    slots[0] = { notes: powerChord(0, 3, false), mute: false };
-    slots[3] = { notes: [{ s: 0, f: 0 }], mute: true };
-    slots[4] = { notes: [{ s: 0, f: 0 }], mute: true };
-    slots[9] = { notes: powerChord(0, 6, true), mute: false };
-    const bars = slotsToBars(slots, 2);
-    expect(bars).toHaveLength(2);
-    expect(checkRiff({ bars, tuning: 'E', meter: [4, 4] })).toEqual([]);
-    expect(bars[0]).toBe('E3+A5/4. mE0/8 mE0/2');
-    const back = barsToSlots(bars, 'E');
-    expect(back.grid).toBe(2);
-    expect(back.slots).toEqual(slots.map((s) => ({ notes: [...s.notes].sort((a, b) => a.s - b.s), mute: s.mute })));
+describe('marks on notes', () => {
+  it('reads hammer-ons, slides, bends, vibrato, ties and dead notes, and writes them back the same', () => {
+    const ev = riffEvents({ bars: ['G5h/8 G7/8 A5s/8 A7~/8 G7b2/4 G7t/8 Ax+Dx/8'], tuning: 'E', meter: [4, 4] });
+    expect(ev[0]!.notes[0]).toEqual({ s: 3, f: 5, h: true });
+    expect(ev[2]!.notes[0]).toEqual({ s: 1, f: 5, sl: true });
+    expect(ev[3]!.notes[0]).toEqual({ s: 1, f: 7, vib: true });
+    expect(ev[4]!.notes[0]).toEqual({ s: 3, f: 7, bend: 2 });
+    expect(ev[5]!.notes[0]).toEqual({ s: 3, f: 7, tie: true });
+    expect(ev[6]!.notes).toEqual([
+      { s: 1, f: 0, x: true },
+      { s: 2, f: 0, x: true },
+    ]);
+    for (const e of ev)
+      for (const n of e.notes)
+        expect(riffEvents({ bars: [`${noteToken(n)}/1`], tuning: 'E', meter: [4, 4] })[0]!.notes[0]).toEqual(n);
+    // Marks on a power chord go on every note of it.
+    expect(riffEvents({ bars: ['E5ph/1'], tuning: 'E', meter: [4, 4] })[0]!.notes.every((n) => n.h)).toBe(true);
   });
-  it('splits a length no token can say into a note and rests', () => {
-    const slots = emptySlots(1, 1);
-    slots[0] = { notes: [{ s: 1, f: 2 }], mute: false };
-    slots[5] = { notes: [{ s: 1, f: 3 }], mute: false };
-    const bars = slotsToBars(slots, 1);
-    expect(bars[0]).toBe('A2/4 r/16 A3/2 r/8.');
-    expect(checkRiff({ bars, tuning: 'E', meter: [4, 4] })).toEqual([]);
+  it("won't tie a dead note or kill a power chord", () => {
+    expect(checkRiff({ bars: ['Axt/1'], tuning: 'E', meter: [4, 4] })[0]).toMatch(/marks a dead note/);
+    expect(checkRiff({ bars: ['Exp/1'], tuning: 'E', meter: [4, 4] })[0]).toMatch(/dead power chord/);
   });
-  it('an empty bar is a whole rest; a note off the eighths needs sixteenths', () => {
-    expect(slotsToBars(emptySlots(1, 2), 2)).toEqual(['r/1']);
-    expect(barsToSlots(['r/16 E0/16 r/8 r/4 r/2'], 'E').grid).toBe(1);
+  it('writes the marks into tab text', () => {
+    const ev = riffEvents({ bars: ['G5h/8 G7b2/8 G7t/4 Ax/2'], tuning: 'E', meter: [4, 4] });
+    const g = asciiTab(ev, 1, 16)[2]!;
+    expect(g).toContain('5h');
+    expect(g).toContain('7b');
+    expect(g).toContain('(7)');
+    expect(asciiTab(ev, 1, 16)[4]).toContain('x');
   });
-  it('regrids both ways', () => {
-    const s = emptySlots(1, 2);
-    s[1] = { notes: [{ s: 0, f: 5 }], mute: false };
-    const fine = regrid(s, 2, 1);
-    expect(fine).toHaveLength(16);
-    expect(fine[2]!.notes).toHaveLength(1);
-    expect(regrid(fine, 1, 2)).toEqual(s);
+  it('links a note into the next one on its string: hammer, slide or tie', () => {
+    const ev = linkEvents(riffEvents({ bars: ['G5h/8 G7s/8 G9/8 G9t/8 r/2'], tuning: 'E', meter: [4, 4] }));
+    expect(ev[0]!.links?.get(3)).toEqual({ how: 'h', dt: 2, df: 2 });
+    expect(ev[1]!.links?.get(3)).toEqual({ how: 's', dt: 2, df: 2 });
+    expect(ev[2]!.links?.get(3)).toEqual({ how: 't', dt: 2, df: 0 });
+    // Held notes aren't picked again: the pitch is carried from the first note picked.
+    expect(ev[1]!.held?.get(3)).toBe(2);
+    expect(ev[2]!.held?.get(3)).toBe(4);
+    expect(ev[0]!.held).toBeUndefined();
+  });
+});
+
+describe('the Notebook: bars of beats', () => {
+  const g = (f: number) => ({ len: 2, notes: [{ s: 3, f }], mute: false });
+  it('fills an empty bar with the fewest rests, and rests fall on their own boundaries', () => {
+    expect(emptyBar([4, 4]).map((b) => b.len)).toEqual([16]);
+    expect(emptyBar([7, 8]).map((b) => b.len)).toEqual([12, 2]);
+    expect(restsBetween(2, 16).map((b) => b.len)).toEqual([2, 4, 8]);
+  });
+  it('a shorter beat leaves rests; a longer one takes only rests, up to the bar line', () => {
+    const bar: Bar = [{ len: 8, notes: [{ s: 0, f: 3 }], mute: false }, ...restsBetween(8, 16)];
+    const short = setLen(bar, 0, 2);
+    expect(short.bar.map((b) => b.len)).toEqual([2, 2, 4, 8]);
+    expect(setLen(short.bar, 0, 16)).toMatchObject({ len: 16 });
+    // A note in the way: only as long as the room before it.
+    const blocked: Bar = [g(1), g(2), ...restsBetween(4, 16)];
+    expect(setLen(blocked, 0, 8)).toMatchObject({ len: 2 });
+    // Dotted lengths come out when the room is there.
+    expect(setLen(short.bar, 0, 6).bar.map((b) => b.len)).toEqual([6, 2, 8]);
+  });
+  it('splits a rest so a new note gets the length chosen', () => {
+    const bar = fitForWriting(emptyBar([4, 4]), 0, 2);
+    expect(bar.map((b) => b.len)).toEqual([2, 2, 4, 8]);
+    expect(fitForWriting([g(1), ...restsBetween(2, 16)], 0, 4)[0]!.len).toBe(2);
+  });
+  it('turns beats into tokens and back, marks and all', () => {
+    const bars: Bar[] = [
+      [
+        { len: 6, notes: powerChord(0, 3, false), mute: false },
+        { len: 2, notes: [{ s: 0, f: 0 }], mute: true },
+        { len: 2, notes: [{ s: 3, f: 5, h: true }], mute: false },
+        { len: 2, notes: [{ s: 3, f: 7, vib: true }], mute: false },
+        { len: 4, notes: [{ s: 1, f: 0, x: true }], mute: false },
+      ],
+      emptyBar([4, 4]),
+    ];
+    const text = beatsToBars(bars);
+    expect(text).toEqual(['E3+A5/4. mE0/8 G5h/8 G7~/8 Ax/4', 'r/1']);
+    expect(checkRiff({ bars: text, tuning: 'E', meter: [4, 4] })).toEqual([]);
+    expect(barsToBeats(text, 'E', [4, 4])).toEqual(bars);
+    expect(beatsToEvents(bars, [4, 4]).map((e) => e.at)).toEqual([0, 6, 8, 10, 12, 16]);
+  });
+  it('cuts a length no beat can have into tied ones', () => {
+    // A dotted whole (24 sixteenths) is longer than any one beat: a whole, then a half tied to it.
+    const bar = barsToBeats(['E0/1. E0/4'], 'E', [7, 4])[0]!;
+    expect(bar.map((b) => b.len)).toEqual([16, 8, 4]);
+    expect(bar[1]!.notes).toEqual([{ s: 0, f: 0, tie: true }]);
+  });
+  it('rebars into another meter, tying across new bar lines', () => {
+    const four: Bar[] = [[{ len: 16, notes: [{ s: 0, f: 0 }], mute: false }]];
+    const three = rebar(four, [3, 4]);
+    expect(three.map((b) => b.map((x) => x.len))).toEqual([[12], [4, 4, 4]]);
+    expect(three[1]![0]!.notes[0]!.tie).toBe(true);
+    // Trailing empty bars go.
+    expect(rebar([emptyBar([4, 4]), emptyBar([4, 4])], [3, 4])).toHaveLength(1);
+  });
+  it('names a beat the way it is counted', () => {
+    expect(beatName(0, 0, [4, 4])).toBe('Bar 1, beat 1');
+    expect(beatName(1, 6, [4, 4])).toBe('Bar 2, beat 2 and');
+    expect(beatName(0, 5, [4, 4])).toBe('Bar 1, beat 2 e');
+    expect(beatName(0, 2, [6, 8])).toBe('Bar 1, beat 2');
+  });
+});
+
+describe('engraved tab layout', () => {
+  const ev = riffEvents({
+    bars: Array.from({ length: 8 }, () => 'E0/8 E0 E3 E3 E5 E5 E3 E3'),
+    tuning: 'E',
+    meter: [4, 4],
+  });
+  it('wraps bars onto lines that fit the width, and stretches full lines to it', () => {
+    const wide = layoutScore(ev, 8, [4, 4], 1400);
+    const narrow = layoutScore(ev, 8, [4, 4], 400);
+    expect(narrow.systems.length).toBeGreaterThan(wide.systems.length);
+    for (const l of [wide, narrow]) {
+      expect(l.systems.flatMap((s) => s.bars.map((b) => b.bar))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      for (const s of l.systems.slice(0, -1)) expect(s.x + s.w).toBeLessThanOrEqual(l.width + 0.5);
+    }
+    const full = narrow.systems[0]!;
+    expect(full.x + full.w).toBeGreaterThan(400 - 4);
+    // Beats go left to right within a line.
+    const xs = full.bars.flatMap((b) => b.beats.map((x) => x.x));
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+    expect(narrow.where).toHaveLength(ev.length);
+  });
+  it('beams eighths in quarter-note groups, and rests break them', () => {
+    const l = layoutScore(ev, 1, [4, 4], 800);
+    expect(beamGroups(l.systems[0]!.bars[0]!.beats, [4, 4]).map((g) => g.length)).toEqual([2, 2, 2, 2]);
+    const r = riffEvents({ bars: ['E0/8 r/8 E0/16 E0 E0 E0 E0/4 E0/4'], tuning: 'E', meter: [4, 4] });
+    const lr = layoutScore(r, 1, [4, 4], 800);
+    expect(beamGroups(lr.systems[0]!.bars[0]!.beats, [4, 4]).map((g) => g.length)).toEqual([1, 4]);
+    const six = riffEvents({ bars: ['E0/8 E0 E0 E0 E0 E0'], tuning: 'E', meter: [6, 8] });
+    const l6 = layoutScore(six, 1, [6, 8], 800);
+    expect(beamGroups(l6.systems[0]!.bars[0]!.beats, [6, 8]).map((g) => g.length)).toEqual([3, 3]);
   });
 });
 
@@ -165,6 +278,18 @@ describe('rock progress', () => {
       ['nb-2', null],
     ]);
     expect(normalizeProgress({ ...defaultProgress(), rock: undefined }).rock).toEqual({ ladder: {}, notebook: [] });
+    // A time signature the Notebook writes in is kept; any other is dropped, which reads as 4/4.
+    const meters = normalizeProgress({
+      ...defaultProgress(),
+      rock: {
+        ladder: {},
+        notebook: [
+          { ...nb(1), meter: [6, 8] },
+          { ...nb(1), id: 'nb-3', meter: [9, 16] },
+        ],
+      },
+    }).rock.notebook;
+    expect(meters.map((r) => r.meter)).toEqual([[6, 8], undefined]);
   });
   it('clamps the Drive knob and the E♭ guitar setting', () => {
     expect(normalizePrefs({ drive: 4, ebGuitar: 'D' })).toMatchObject({ drive: 1, ebGuitar: 'Eb' });

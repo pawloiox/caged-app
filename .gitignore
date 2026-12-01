@@ -10,3 +10,6 @@ test-results
 # Lighthouse under WSL creates Windows-style profile folders in the working directory
 C:*
 lighthouse.*
+
+# Guitar Pro files from Songsterr, for checking riffs against: not ours to publish
+tabs/

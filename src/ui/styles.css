@@ -3193,99 +3193,98 @@ table.shapes button.rowbtn {
   font-size: 0.85em;
 }
 
-/* Tab: six string lines, high e on top, the fret where each note starts sitting on its line. One column a
-   sixteenth (or a slot in the Notebook); bar lines between bars, a fainter line on each beat. */
+/* Tab, engraved: six string lines (nickel, like the strings) with the frets on them in ink, bar lines, the time
+   signature, and the rhythm under the staff. Lines of bars wrap to the width of the page; a line too wide for a
+   phone scrolls sideways on its own. Only ink and the theme's rules: no shape colour. */
 .tab {
   margin: 0;
   min-width: 0;
 }
-/* The string names stand still beside the tab; only the bars scroll. */
-.tab-wrap {
-  display: flex;
-  align-items: flex-start;
-  min-width: 0;
-}
-.tab-wrap > .tab-names {
-  padding-top: 4px;
-}
-.tab-scroll,
-.nb-grid {
-  display: flex;
-  flex: 1 1 auto;
+.score {
   min-width: 0;
   overflow-x: auto;
-  padding: 4px 0 8px;
+  overflow-y: hidden;
+  padding-top: 2px;
+}
+.score svg {
+  display: block;
+  font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.tab-names,
-.tab-col {
-  display: grid;
-  grid-template-rows: 16px repeat(6, 22px);
-  flex: none;
+.score.editable svg {
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.tab-names {
-  padding-right: 8px;
+.ts-line {
+  stroke: var(--rule);
+  stroke-width: 1;
+  fill: none;
+}
+.ts-bar {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.ts-num {
+  fill: var(--ink);
+  font-size: 12.5px;
+  font-weight: 680;
+  text-anchor: middle;
+}
+.ts-ink {
+  fill: var(--ink);
+}
+.ts-stroke {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  fill: none;
+  stroke-linecap: round;
+}
+.ts-dash {
+  stroke-dasharray: 3 3;
+  stroke-linecap: butt;
+}
+.ts-name,
+.ts-barno {
+  fill: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+.ts-small {
+  fill: var(--ink);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.ts-chord {
+  fill: var(--ink);
   font-size: 12px;
-  font-weight: 650;
-  color: var(--muted);
-  text-align: right;
-  line-height: 22px;
+  font-weight: 800;
+  font-stretch: var(--condensed);
 }
-.tab-mute-name {
-  font-size: 11px;
-  line-height: 16px;
+.ts-meter text {
+  fill: var(--ink);
+  font-size: 27px;
+  font-weight: 840;
+  font-stretch: var(--condensed);
 }
-.tab-bar {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(22px, 1fr));
-  flex: 1 0 auto;
-  min-width: calc(var(--cols) * 22px);
-  padding-left: 2px;
+/* The beat playing: a soft band, laid over the staff so nothing under it moves or changes size. */
+.ts-playing {
+  fill: color-mix(in srgb, var(--ink) 15%, transparent);
+  pointer-events: none;
 }
-/* Bar lines across the strings only, not the mute row above them. */
-.tab-bar::before,
-.tab-bar:last-child::after {
-  content: '';
-  position: absolute;
-  top: 27px;
-  bottom: 11px;
-  left: 0;
-  width: 2px;
-  background: var(--ink);
+/* Writing: a ring round the beat, and the string the next fret goes on. */
+.ts-cursor {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
+  stroke-width: 1.5;
+  pointer-events: none;
 }
-.tab-bar:last-child::after {
-  left: auto;
-  right: 0;
-}
-.tab-bar:last-child {
-  padding-right: 2px;
-}
-.tab-col > span {
-  display: grid;
-  place-items: center;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  background: linear-gradient(var(--muted), var(--muted)) center / 100% 1px no-repeat;
-}
-.tab-col > span:not(:empty):not(.tab-mute) {
-  background:
-    linear-gradient(var(--muted), var(--muted)) left center / 3px 1px no-repeat,
-    linear-gradient(var(--muted), var(--muted)) right center / 3px 1px no-repeat;
-}
-.tab-col > .tab-mute {
-  background: none;
-  font-size: 12px;
-  color: var(--muted);
-}
-.tab-col.beat:not(:first-child) {
-  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--line) 80%, transparent);
-}
-.tab-col.playing {
-  /* Light only: the column keeps its exact size, so nothing beside it moves. */
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-  border-radius: 4px;
+.ts-caret {
+  fill: color-mix(in srgb, var(--ink) 16%, transparent);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  pointer-events: none;
 }
 
 /* Why it works: the idea in words beside it on the neck. */
@@ -3384,22 +3383,86 @@ table.shapes button.rowbtn {
 .nb-fields .field.narrow input {
   width: 6.5em;
 }
-.nb-grid {
-  border-radius: var(--radius);
+/* The writing toolbar: lengths, marks, undo. Each group is one strip of joined keys; the one the beat has is pressed,
+   filled with ink like a primary button. Long enough to wrap on a phone, a group at a time. */
+.nb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
 }
-.nb-grid:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
+.nb-tool-group {
+  display: inline-flex;
+  flex-wrap: wrap;
 }
-.nb-grid .tab-col {
+.nb-tool {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--line);
+  margin-left: -1.5px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-stretch: var(--condensed);
   cursor: pointer;
 }
-.nb-grid .tab-col:hover {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+.nb-tool:first-child {
+  margin-left: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
 }
-.nb-grid .tab-col.sel {
-  box-shadow: inset 0 0 0 2px var(--ink);
-  border-radius: 4px;
+.nb-tool:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.nb-tool:hover:not(:disabled) {
+  border-color: var(--accent);
+  position: relative;
+}
+.nb-tool[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--accent-ink);
+  position: relative;
+}
+.nb-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.nb-tool:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.nb-tool-dot {
+  font-size: 17px;
+  line-height: 1;
+}
+/* The tab being written: the focus ring goes round the whole score. */
+.nb-score {
+  border-radius: var(--radius);
+}
+.nb-score:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.nb-hint {
+  color: var(--muted);
+}
+.nb-keys dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+.nb-keys dt {
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+.nb-keys dd {
+  margin: 0;
 }
 .nb-sel {
   margin: 0;

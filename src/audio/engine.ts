@@ -21,6 +21,9 @@ type VisualListener = (v: Visual) => void;
 interface Voice {
   src: AudioBufferSourceNode;
   g: GainNode;
+  /** The detune it was plucked at, and how far (in cents) it has been moved since, by a bend, slide or hammer-on. */
+  base: number;
+  cents: number;
 }
 
 const RR = 3;
@@ -248,16 +251,53 @@ class Engine {
     const t = Math.max(ctx.currentTime, when || ctx.currentTime);
     const src = ctx.createBufferSource();
     src.buffer = this.synthBuffer(midi, vel, mute);
-    src.detune.value = (Math.random() - 0.5) * 5;
+    const base = (Math.random() - 0.5) * 5;
+    src.detune.value = base;
     const g = ctx.createGain();
     g.gain.value = vel;
     src.connect(g).connect(this.guitar);
     src.start(t);
     if (s != null) {
       this.damp(s, t);
-      this.voices[s] = { src, g };
+      this.voices[s] = { src, g, base, cents: 0 };
     }
     if (visual) this.visualAt(t, visual);
+  }
+
+  /**
+   * Move what string s is sounding to `cents` from the pitch it was picked at, without picking again: gliding from
+   * t0 to t1 (a bend or a slide), or at once when they are equal (a hammer-on or pull-off).
+   */
+  pitch(s: number, cents: number, t0: number, t1 = t0): void {
+    const v = this.voices[s];
+    if (!v) return;
+    try {
+      const d = v.src.detune;
+      d.setValueAtTime(v.base + v.cents, t0);
+      d.linearRampToValueAtTime(v.base + cents, Math.max(t1, t0 + 0.004));
+      v.cents = cents;
+    } catch {
+      /* stopped, or the time has passed */
+    }
+  }
+
+  /** Vibrato on string s from t0 to t1: a slow sideways shake of the pitch, a quarter tone wide at most. */
+  vibrato(s: number, t0: number, t1: number, depth = 30, rate = 5.5): void {
+    const v = this.voices[s];
+    if (!v || t1 - t0 < 0.08) return;
+    const n = Math.max(16, Math.round((t1 - t0) * 60));
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = (i / (n - 1)) * (t1 - t0);
+      // It eases in, the way a player's wrist starts.
+      curve[i] = v.base + v.cents + depth * Math.min(1, t / 0.15) * Math.sin(2 * Math.PI * rate * t);
+    }
+    curve[0] = v.base + v.cents;
+    try {
+      v.src.detune.setValueCurveAtTime(curve, t0, t1 - t0);
+    } catch {
+      /* another change is scheduled across it */
+    }
   }
 
   /** Strum a chord. Strings not in the chord are damped, as a player's hand would. */

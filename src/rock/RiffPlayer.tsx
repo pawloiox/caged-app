@@ -12,7 +12,8 @@ import { Seg } from '../ui/controls';
 import { chordName, noteName } from './describe';
 import { playEvent, playRiff, stopRiff, ebShift, type Playhead } from './play';
 import { barLen, fretSpan, riffEvents, asciiTab, type Riff } from './riff';
-import { TabView } from './TabView';
+import { describeEvents } from './describe';
+import { TabScore } from './TabScore';
 
 /** Where to hear the record itself: a search, so nothing is embedded or copied. */
 export const listenHref = (r: Pick<Riff, 'song' | 'artist'>): string =>
@@ -156,14 +157,19 @@ export function RiffPlayer({ riff, kind }: { riff: Riff; kind: 'riff' | 'drill' 
           to change.
         </p>
       ) : null}
-      <TabView
-        events={events}
-        bars={riff.bars.length}
-        bl={bl}
-        tuning={riff.tuning}
-        pos={pos}
-        label={`${riff.song} as tab`}
-      />
+      <figure className="tab" aria-label={`${riff.song} as tab`}>
+        <p className="sr-only">
+          {riff.song} as tab: {describeEvents(events, riff.tuning)}.
+        </p>
+        <TabScore
+          events={events}
+          bars={riff.bars.length}
+          meter={riff.meter}
+          tuning={riff.tuning}
+          bpm={riff.bpm}
+          pos={pos}
+        />
+      </figure>
       <Fretboard
         from={Math.max(0, lo - 1)}
         to={Math.max(lo + 4, hi + 1)}

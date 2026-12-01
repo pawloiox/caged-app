@@ -13,7 +13,9 @@ export interface NotebookRiff {
   tuning: TuningId;
   tone: ToneId;
   bpm: number;
-  /** One line of tab tokens per bar of 4/4. */
+  /** Time signature; 4/4 when missing (riffs saved before the Notebook wrote in others). */
+  meter?: [number, 4 | 8];
+  /** One line of tab tokens per bar. */
   bars: string[];
   created: number;
   updated: number;

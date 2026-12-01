@@ -8,6 +8,15 @@
  *   r/8        a rest
  *   E3P        no length: the same length as the token before
  *
+ * A note can carry marks after its fret, in any order, and they apply to every note of a power chord:
+ *
+ *   G5h        hammer-on or pull-off to the next note on the string (an arc over the two)
+ *   G5s        slide to the next note on the string (a slanted line)
+ *   G7b2       bend up 2 half steps, a whole step ("full"); b1 is "½", b3 "1½"
+ *   G7~        vibrato
+ *   G7t        tied: held over from the note before on the string, not picked again
+ *   Ax         a dead note: muted with the fretting hand, a click with no pitch
+ *
  * Strings are named low to high E A D G B e (lower-case e is the high string). Lengths: /1 /2 /4 /8 /16, a dot
  * adds half. Every bar must add up to the riff's meter; `checkRiff` (unit tested on every riff) says where not.
  */
@@ -16,8 +25,23 @@ import { TUNINGS, type TuningId } from '../theory/tuning';
 
 export interface RiffNote {
   s: number;
+  /** The fret; 0 for a dead note. */
   f: number;
+  /** A dead note (x). */
+  x?: boolean;
+  /** Hammer-on or pull-off to the next note on this string. */
+  h?: boolean;
+  /** Slide to the next note on this string. */
+  sl?: boolean;
+  /** Bend up this many half steps (1–3). */
+  bend?: number;
+  vib?: boolean;
+  /** Tied from the note before on this string: held, not picked. */
+  tie?: boolean;
 }
+
+/** The marks a note can carry, as they are written after its fret. */
+export type NoteMarks = Omit<RiffNote, 's' | 'f'>;
 
 export interface RiffEvent {
   /** Start, in sixteenths from the start of the riff. */
@@ -74,7 +98,28 @@ export function powerChord(s: number, f: number, octave: boolean, tuning: Tuning
   return out;
 }
 
-const TOKEN = /^(m?)((?:[EADGBe]\d{1,2}[Pp]?)(?:\+[EADGBe]\d{1,2})*|r)(?:\/(1|2|4|8|16)(\.?))?$/;
+const PART = '[EADGBe](?:\\d{1,2}|x)[Pp]?(?:[hst~]|b[123])*';
+const TOKEN = new RegExp(`^(m?)(${PART}(?:\\+${PART})*|r)(?:\\/(1|2|4|8|16)(\\.?))?$`);
+const PART_RE = /^([EADGBe])(\d{1,2}|x)([Pp]?)((?:[hst~]|b[123])*)$/;
+
+/** The marks written after a fret ("h", "b2~"), read. */
+function readMarks(text: string): NoteMarks {
+  const m: NoteMarks = {};
+  if (text.includes('h')) m.h = true;
+  if (text.includes('s')) m.sl = true;
+  if (text.includes('~')) m.vib = true;
+  if (text.includes('t')) m.tie = true;
+  const b = /b([123])/.exec(text);
+  if (b) m.bend = Number(b[1]);
+  return m;
+}
+
+/** A note's marks as written after its fret, in a fixed order. */
+export const marksText = (n: NoteMarks): string =>
+  `${n.bend ? 'b' + n.bend : ''}${n.vib ? '~' : ''}${n.h ? 'h' : ''}${n.sl ? 's' : ''}${n.tie ? 't' : ''}`;
+
+/** One note as a token part: "G5h", "Ax". */
+export const noteToken = (n: RiffNote): string => `${STRING_LETTERS[n.s]}${n.x ? 'x' : n.f}${marksText(n)}`;
 
 /** Parse one bar's tokens. Throws with the offending token. */
 export function parseBar(text: string, tuning: TuningId, start: number, bar: number, prevLen: number) {
@@ -91,11 +136,16 @@ export function parseBar(text: string, tuning: TuningId, start: number, bar: num
     const notes: RiffNote[] = [];
     if (body !== 'r')
       for (const part of body!.split('+')) {
-        const s = STRING_LETTERS.indexOf(part[0] as 'E');
-        const pc = /[Pp]$/.exec(part);
-        const f = Number(part.slice(1, pc ? -1 : undefined));
-        if (pc) notes.push(...powerChord(s, f, pc[0] === 'P', tuning));
-        else notes.push({ s, f });
+        const [, letter, fret, pc, marks] = PART_RE.exec(part)!;
+        const s = STRING_LETTERS.indexOf(letter as 'E');
+        const mk = readMarks(marks!);
+        if (fret === 'x') {
+          if (pc) throw new Error(`Bar ${bar + 1}: "${tok}" is a dead power chord; write each x`);
+          if (marks)
+            throw new Error(`Bar ${bar + 1}: "${tok}" marks a dead note, which has no pitch to bend, slide or tie`);
+          notes.push({ s, f: 0, x: true });
+        } else if (pc) notes.push(...powerChord(s, Number(fret), pc === 'P', tuning).map((n) => ({ ...n, ...mk })));
+        else notes.push({ s, f: Number(fret), ...mk });
       }
     events.push({ at, len, notes, bar, ...(mute ? { mute: true } : {}) });
     at += len;
@@ -149,11 +199,20 @@ export function fretSpan(events: readonly RiffEvent[]): [number, number] {
 
 /** A riff's events back as one tab line per string (high e on top), for showing and for copying out. */
 export function asciiTab(events: readonly RiffEvent[], bars: number, bl: number): string[] {
+  // Every column as wide as the widest note in it, plus a dash.
+  const width = Math.max(2, ...events.flatMap((e) => e.notes.map((n) => asciiNote(n).length + 1)));
   const rows = STRING_LETTERS.map(() => [] as string[]);
   for (let b = 0; b < bars; b++) {
     const cols: string[][] = STRING_LETTERS.map(() => Array.from({ length: bl }, () => '-'));
-    for (const e of events.filter((x) => x.bar === b)) for (const n of e.notes) cols[n.s]![e.at - b * bl] = String(n.f);
-    cols.forEach((c, s) => rows[s]!.push(c.map((x) => x.padEnd(2, '-')).join('')));
+    for (const e of events.filter((x) => x.bar === b))
+      for (const n of e.notes) cols[n.s]![e.at - b * bl] = asciiNote(n);
+    cols.forEach((c, s) => rows[s]!.push(c.map((x) => x.padEnd(width, '-')).join('')));
   }
   return rows.map((r, s) => `${STRING_LETTERS[s]}|${r.join('|')}|`).reverse();
+}
+
+/** A note as plain-text tab writes it: 5h, 7b, 7~, x, (7) for a tie, 5/ for a slide. */
+function asciiNote(n: RiffNote): string {
+  const f = n.x ? 'x' : String(n.f);
+  return `${n.tie ? `(${f})` : f}${n.bend ? 'b' : ''}${n.vib ? '~' : ''}${n.h ? 'h' : ''}${n.sl ? '/' : ''}`;
 }

@@ -141,6 +141,23 @@ Archivo (variable width 62–125%, weight 100–900), self-hosted, Latin subset.
   it is one player among the others: a page's own playback stops it, and it stops theirs. Its tempo and beats per
   bar are remembered.
 
+## Tab
+
+- Tab is engraved the way printed tab is: six staff lines in the nickel `--rule`, high e on top, the string names
+  small in graphite at the start of every line, and each fret in ink on its line. The line breaks around a fret
+  instead of a background box masking it, so the wood shows through.
+- Bar lines in graphite, bar numbers small above each bar, a thin and thick double bar at the end. The first line
+  carries the time signature (big, heavy, condensed) and the tempo as ♩ = 76.
+- Rhythm hangs under the staff: a stem per beat, half notes shorter and whole notes none, flags or beams (grouped
+  by the beat, a dotted quarter in 6/8), dots, and rest signs on the staff.
+- Marks: chord names above when the chord changes; arcs for hammer-ons (above) and ties (below, the fret in
+  brackets); a sloped line for a slide; an arrow with ½, full or 1½ for a bend; a wave for vibrato; P.M. and a
+  dashed line over palm-muted beats; X for a dead note.
+- Only ink, graphite and nickel: never a shape colour. Playing is a soft ink band over the beat; writing is a ring
+  round the beat and a filled caret on the string. Neither moves or resizes anything.
+- Bars wrap into lines as wide as the page; a line never scrolls sideways unless one bar alone is wider than a
+  phone.
+
 ## Copy
 
 - Sentence case everywhere. No all-caps labels, no "·"-joined meta strings, no arrows appended to links.

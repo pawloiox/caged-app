@@ -41,7 +41,10 @@ play this music, improvise in it, and later compose in it.
 8. **Tone.** Synthesized, no recorded samples: overdrive into a speaker-cabinet filter, with delay and reverb.
    Voiced presets the riff picks itself — Clean (the CAGED course), Crunch (Blackmore, early Sabbath), Lead with
    delay (Gilmour), High gain (Tool, Malmsteen), Brown (Eddie) — plus a Drive knob in the View menu.
-9. **The Notebook.** Tap or type a riff as tab, hear it back through the amp, keep it on this device.
+9. **The Notebook.** Write a riff as engraved tab, the way Guitar Pro and Songsterr write it: a cursor on the
+   beats, frets typed or tapped on the neck, each beat a length, marks for the techniques. Hear it back through
+   the amp, keep it on this device. (Asked for on 2026-12-01, with a Songsterr tab as the model: its layout, in
+   our own ink and rules.)
 10. **Nav.** Rock Steps 1–7 are the frets on the neck. The tools stay at five: CAGED ▾ (its five steps and the
     Explorer), Scales ▾ (patterns, finder), Notebook, Practice ▾ (Routine, Train), Tuner. Home leads to the next
     rock step. `/learn/1–5` redirect to `/caged/1–5`; CAGED progress carries over.
@@ -83,9 +86,17 @@ interface Riff {
 }
 ```
 
-A bar is a list of events on a sixteenth-note grid — `{ at, len, notes: [{ s, f }], mute?, bend?, slide?,
-hammer?, tap? }`, with `at` and `len` in sixteenths. A small parser turns compact tab text into these, and a
-unit test checks every riff (frets in range, bars fill the meter, nothing overlaps on one string).
+A bar is a list of events on a sixteenth-note grid — `{ at, len, notes: [{ s, f, x?, h?, sl?, bend?, vib?, tie?
+}], mute? }`, with `at` and `len` in sixteenths. A small parser turns compact tab text into these, and a unit test
+checks every riff (frets in range, bars fill the meter, nothing overlaps on one string).
+
+A token is the notes, a slash and a length: `E7p/8` a power chord on the low E at the 7th fret, an eighth;
+`E7P/4` with the octave; `mE0/16` palm-muted; `A5+D7/8.` two notes, a dotted eighth; `r/8` a rest. A token with
+no length takes the one before. After a fret come its marks: `h` hammer-on or pull-off to the next note on the
+string, `s` slide to it, `b1`/`b2`/`b3` bend a half, whole or step and a half, `~` vibrato, `t` tied from the note
+before; `Ax` is a dead note (no fret, no marks). Playback follows the marks: a hammer-on or slide isn't picked
+again, its pitch moves on the same string (a step or a glide of the voice's detune); a bend rises over the first
+half of the note; vibrato shakes it.
 
 ### Tunings
 
@@ -105,7 +116,12 @@ driven presets, and palm-muted notes are rendered short and dark.
 ### The riff player
 
 `src/rock/RiffPlayer.tsx` loops a riff on the existing Transport (`startLoop`), on a sixteenth grid, with the
-count-in and the click. It shows the tab (ink, never a shape colour) with a moving playhead and lights the
+count-in and the click. It shows the tab engraved (`src/rock/TabScore.tsx`, laid out by `src/rock/score.ts`):
+staff lines with the frets on them, the rhythm in stems and beams under the staff, bar numbers, the time
+signature and tempo, chord names, and the marks drawn as tab draws them (arcs for hammer-ons and ties, a line
+for a slide, an arrow and its amount for a bend, a wave for vibrato, P.M. and a dashed line). Bars wrap into
+lines as wide as the page, each beat given room by its length. The beat playing is a soft band laid over the
+staff, so nothing under it moves; when it goes to a line out of sight, the page follows. It lights the
 notes on the existing `Fretboard`. Controls: play/stop, the tempo ladder (60 / 75 / 90 / 100 %), "Ticked it
 clean" for the current rung, loop a bar range, and "Listen to the original".
 
@@ -118,9 +134,24 @@ Leitner boxes, their tempo rising a rung each clean review.
 
 ### The Notebook
 
-`src/rock/Notebook.tsx`: a tab grid (six strings × sixteenths), tapped on the neck or typed, with tuning, tone
-and tempo; play it back through the amp; save, rename, delete. Saved in IndexedDB beside progress, and
-included in Export.
+`src/rock/Notebook.tsx`, on the model in `src/rock/beats.ts`: a riff is bars of beats, each beat a length
+(whole to sixteenth, plain or dotted) holding the notes picked there, or a rest. A bar always adds up to its
+meter: a shorter beat leaves rests behind it, a longer one takes only the rests after it, up to the bar line. A
+note written into a rest takes the length last chosen, and the rest is split around it.
+
+- Writing: the cursor is a beat and a string. Digits type a fret on the string (two quickly for 10–24); the neck
+  taps a power chord (or one note) into the beat and moves on, or stays to build a chord.
+- The toolbar and its keys: lengths (− and +, `.` for dotted, R for a rest); P.M., X dead note, H/P, Slide, Bend
+  (B again for ½, full, 1½), Vibrato, Tie; Undo and Redo (100 steps). Ctrl+C and Ctrl+V copy a bar over another.
+  The buttons name their keys, and a Keys list under the tab has them all.
+- Bars: add, repeat, copy, paste over, delete; up to 16. Time: 4/4, 3/4, 5/4, 6/8, 7/4 or 7/8; changing it rebars
+  the beats, tying those cut by the new bar lines.
+- For screen readers the tab is a list box of beats ("Bar 1, beat 2 and: G5, an eighth: …"), the score itself
+  hidden; the status line under it says the same for everyone.
+- "Type it instead" shows the riff as tokens to edit, checked before it replaces the tab.
+- Play the whole riff or the bar under the cursor on a loop. Save keeps name, step, tuning, tone, tempo, meter
+  and the bars as tokens, in IndexedDB beside progress, and included in Export. Copy the tab puts plain-text tab
+  and the tokens on the clipboard.
 
 ### Routes and nav
 

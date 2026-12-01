@@ -20,18 +20,83 @@ export interface Playhead {
 /** The pitch offset an E♭ song is played at: none on a guitar tuned down, a half step up on one in standard E. */
 export const ebShift = (tuning: TuningId): number => (tuning === 'Eb' && usePrefs.getState().ebGuitar === 'E' ? 1 : 0);
 
-/** Sound one event now or at `when`: a chord is a quick downstroke, and every string stops at the end of its length. */
-export function playEvent(e: RiffEvent, tuning: TuningId, when: number, s16: number): void {
+/** How a note runs into the next one on its string: hammered or pulled (h), slid (s) or tied (t), and how far. */
+export interface NoteLink {
+  how: 'h' | 's' | 't';
+  /** Sixteenths from this note to the next, and the frets between them. */
+  dt: number;
+  df: number;
+}
+
+/** An event knowing which of its notes run on into the next (`links`) and which carry on from the last (`held`). */
+export interface LinkedEvent extends RiffEvent {
+  links?: Map<number, NoteLink>;
+  /** Strings not picked again, and how many half steps each sounds from where it was picked. */
+  held?: Map<number, number>;
+}
+
+/** Link each hammer-on, slide and tie to the note it leads to, so the string sounds on instead of being picked. */
+export function linkEvents(events: readonly RiffEvent[]): LinkedEvent[] {
+  const out: LinkedEvent[] = events.map((e) => ({ ...e }));
+  out.forEach((e, i) => {
+    for (const n of e.notes) {
+      if (n.x) continue;
+      const j = out.findIndex((x, k) => k > i && x.notes.some((m) => m.s === n.s));
+      const next = j < 0 ? null : out[j]!.notes.find((m) => m.s === n.s)!;
+      if (!next || next.x) continue;
+      const how = next.tie ? 't' : n.h ? 'h' : n.sl ? 's' : null;
+      if (!how) continue;
+      (e.links ??= new Map()).set(n.s, { how, dt: out[j]!.at - e.at, df: next.f - n.f });
+      const from = e.held?.get(n.s) ?? 0;
+      (out[j]!.held ??= new Map()).set(n.s, from + next.f - n.f);
+    }
+  });
+  return out;
+}
+
+/**
+ * Sound one event now or at `when`: a chord is a quick downstroke, and every string stops at the end of its length,
+ * unless it runs on into a hammer-on, slide or tie. Bends rise over the first half of the note; vibrato shakes it.
+ */
+export function playEvent(e: LinkedEvent, tuning: TuningId, when: number, s16: number): void {
   if (!e.notes.length) return;
   const open = TUNINGS[tuning].open;
   const shift = ebShift(tuning);
+  const used = new Set(e.notes.map((n) => n.s));
+  for (let s = 0; s < 6; s++) if (!used.has(s)) engine.damp(s, when);
+  const picked = e.notes.filter((n) => !n.x && !e.held?.has(n.s));
   engine.strum(
-    e.notes.map((n) => ({ s: n.s, f: n.f, midi: open[n.s]! + n.f + shift })),
-    { when, gap: 0.007, vel: e.mute ? 0.7 : 0.85, mute: e.mute },
+    picked.map((n) => ({ s: n.s, f: n.f, midi: open[n.s]! + n.f + shift })),
+    { when, gap: 0.007, vel: e.mute ? 0.7 : 0.85, mute: e.mute, damp: false },
   );
-  // Let go at the end of the note, a hair early so the next attack is clean.
-  const off = when + Math.max(0.05, e.len * s16 - 0.02);
-  for (const n of e.notes) engine.damp(n.s, off);
+  const len = e.len * s16;
+  for (const n of e.notes) {
+    if (n.x) {
+      // A dead note: the string is picked under the fretting hand, a click with no pitch.
+      engine.playNote(open[n.s]! + shift, when, 0.55, n.s, { s: n.s, f: 0 }, true);
+      engine.damp(n.s, when + 0.04);
+      continue;
+    }
+    const off = e.held?.get(n.s) ?? 0;
+    let free = when + 0.02;
+    if (n.bend) {
+      const t1 = when + 0.03 + Math.min(0.2, len * 0.5);
+      engine.pitch(n.s, (off + n.bend) * 100, when + 0.03, t1);
+      free = t1;
+    }
+    const link = e.links?.get(n.s);
+    if (n.vib) engine.vibrato(n.s, free, when + Math.max(0.1, len - (link ? 0.01 : 0.03)));
+    if (link) {
+      const t2 = when + link.dt * s16;
+      const to = (off + link.df) * 100;
+      if (link.how === 'h') engine.pitch(n.s, to, t2);
+      else if (link.how === 's') engine.pitch(n.s, to, t2 - Math.min(0.12, link.dt * s16 * 0.5), t2);
+      // It rings on into the next note; that one lets go.
+      continue;
+    }
+    // Let go at the end of the note, a hair early so the next attack is clean.
+    engine.damp(n.s, when + Math.max(0.05, len - 0.02));
+  }
 }
 
 export interface PlaySpec {
@@ -50,13 +115,16 @@ export interface PlaySpec {
 }
 
 export function playRiff(spec: PlaySpec): Promise<boolean> {
-  const events = riffEvents(spec.riff);
+  const events = linkEvents(riffEvents(spec.riff));
   const bl = barLen(spec.riff.meter);
   const from = spec.from ?? 0;
   const to = spec.to ?? spec.riff.bars.length - 1;
   const start = from * bl;
   const total = (to - from + 1) * bl;
-  const part = events.filter((e) => e.bar >= from && e.bar <= to);
+  // A loop starts by picking: nothing carries over into its first notes from a bar outside it.
+  const part = events
+    .filter((e) => e.bar >= from && e.bar <= to)
+    .map((e, i, all) => (i === 0 || e.at === all[0]!.at ? { ...e, held: undefined } : e));
   engine.setTone(spec.riff.tone);
   return startLoop<Playhead>({
     id: spec.id,

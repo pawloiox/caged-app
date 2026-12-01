@@ -2,6 +2,7 @@ import { METRO_MAX, METRO_MIN, defaultPrefs, defaultProgress, type Prefs, type P
 import { migrateStat, type Stat } from '../train/leitner';
 import { isTone } from '../audio/amp';
 import { isTuning } from '../theory/tuning';
+import { METERS } from '../rock/beats';
 
 /** Storage boundary. The UI never touches IndexedDB directly, so a sync backend can replace this later. */
 export interface ProgressRepository {
@@ -115,6 +116,13 @@ export function normalizeProgress(raw: unknown, now = Date.now()): Progress {
   };
 }
 
+/** A saved time signature, if it is one the Notebook writes in. */
+function meterOf(raw: unknown): { meter?: [number, 4 | 8] } {
+  if (!Array.isArray(raw)) return {};
+  const m = METERS.find((x) => x[0] === raw[0] && x[1] === raw[1]);
+  return m ? { meter: [m[0], m[1]] } : {};
+}
+
 function normalizeRock(raw: unknown): Progress['rock'] {
   const out: Progress['rock'] = { ladder: {}, notebook: [] };
   if (!isObj(raw)) return out;
@@ -131,6 +139,7 @@ function normalizeRock(raw: unknown): Progress['rock'] {
         tuning: isTuning(r.tuning) ? r.tuning : 'E',
         tone: isTone(r.tone) ? r.tone : 'crunch',
         bpm: num(r.bpm, 30, 300) ?? 100,
+        ...meterOf(r.meter),
         bars: r.bars
           .filter((b): b is string => typeof b === 'string')
           .slice(0, 64)
