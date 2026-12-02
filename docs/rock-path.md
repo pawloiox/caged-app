@@ -98,8 +98,8 @@ A token is the notes, a slash and a length: `E7p/8` a power chord on the low E a
 no length takes the one before. After a fret come its marks: `h` hammer-on or pull-off to the next note on the
 string, `s` slide to it legato (not picked there), `S` slide to it and pick it on arrival (a shift slide), `b1`/`b2`/`b3` bend a half, whole or step and a half, `~` vibrato, `t` tied from the note
 before; `Ax` is a dead note (no fret, no marks). Playback follows the marks: a hammer-on or legato slide isn't picked
-again, its pitch moves on the same string (a step, or a glide that eases in and out, the note coming back softly as
-the finger lands, since the string has faded since the pick); a shift slide glides the same way and the note it
+again, its pitch moves on the same string (a step, or a glide that eases in and out, the note it lands on taking
+over with no pick in it, a little louder than the string had faded to); a shift slide glides the same way and the note it
 reaches is picked; a bend rises over the first
 half of the note; vibrato shakes it.
 

@@ -18,6 +18,16 @@ export interface PlayableNote {
 type Visual = { s: number; f: number };
 type VisualListener = (v: Visual) => void;
 
+/** RMS of a buffer over `len` seconds from `from`. */
+function rms(b: AudioBuffer, from: number, len: number): number {
+  const d = b.getChannelData(0);
+  const a = Math.floor(from * b.sampleRate);
+  const n = Math.min(d.length - a, Math.floor(len * b.sampleRate));
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += d[a + i]! ** 2;
+  return n > 0 ? Math.sqrt(sum / n) : 0;
+}
+
 interface Voice {
   src: AudioBufferSourceNode;
   g: GainNode;
@@ -290,8 +300,8 @@ class Engine {
   /**
    * Slide what string s is sounding to `cents` (from the note first picked on it), arriving at `t1`. The finger
    * speeds up and settles, so the glide eases in and out, and it takes longer the more frets it crosses. A legato
-   * slide (`land`) isn't picked again at the new fret: the string, faded since the pick, comes back as the finger
-   * lands, so a soft new note there takes over from the gliding one. A shift slide only glides; the note it reaches
+   * slide (`land`) isn't picked again at the new fret: the note there takes over from the gliding one with no pick
+   * in it, a little louder than the string had faded to, as a real string livens when the finger lands. A shift slide only glides; the note it reaches
    * is picked by whoever plays it.
    */
   slide(s: number, cents: number, t1: number, land: boolean): void {
@@ -315,16 +325,21 @@ class Engine {
       if (!land) return;
       const midi = (this.voiceMidi.get(v.src) ?? 0) + Math.round((cents - v.off) / 100);
       const src = ctx.createBufferSource();
-      src.buffer = this.synthBuffer(midi, 0.5);
+      const buf = this.synthBuffer(midi, 0.5);
+      src.buffer = buf;
       src.detune.value = v.base;
-      const vel = v.vel * 0.55;
+      // Its pluck is skipped: the string was never picked again, it rings on from past where the click is, turned up
+      // to a little over what the string had faded to by now, and fades in across the gliding note.
+      const skip = 0.12;
+      const fade = 0.02;
+      const k = Math.min(8, rms(buf, 0, 0.05) / Math.max(1e-6, rms(buf, skip, 0.05)));
+      const vel = v.vel * 0.28;
       const g = ctx.createGain();
-      // No pick on it: it swells in over a few ms, softer than a picked note.
       g.gain.value = 0;
-      g.gain.setValueAtTime(0, t1 - 0.012);
-      g.gain.linearRampToValueAtTime(vel, t1 + 0.012);
+      g.gain.setValueAtTime(0, t1 - fade);
+      g.gain.linearRampToValueAtTime(vel * k, t1 + fade);
       src.connect(g).connect(this.guitar);
-      src.start(t1 - 0.012);
+      src.start(t1 - fade, skip);
       v.g.gain.setTargetAtTime(0, t1, 0.03);
       v.src.stop(t1 + 0.3);
       this.voiceMidi.set(src, midi);
