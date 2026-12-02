@@ -275,7 +275,8 @@ export function TabScore({
         const to = j != null && lay.where[j]?.sys === k ? lay.where[j]!.x : null;
         const target = j != null ? events[j]!.notes.find((m) => m.s === n.s) : undefined;
         const w = noteW(n) / 2;
-        if (n.h && target) {
+        // A legato slide also gets the arc, as Guitar Pro prints it: the note slid to isn't picked.
+        if ((n.h || (n.sl && !n.shift)) && target) {
           const x1 = to ?? right + 4;
           marks.push(
             <path

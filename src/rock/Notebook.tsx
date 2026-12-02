@@ -45,6 +45,8 @@ const LEN_LABEL: Record<number, string> = {
   1: 'Sixteenth note',
 };
 const BEND_WORD = ['', '½', 'full', '1½'];
+/** A slide's kind, on its button: the next note slurred, or picked as the finger gets there. */
+const slideWord = (n: RiffNote): string => (n.shift ? 'picked' : 'legato');
 
 interface Draft {
   id: string;
@@ -162,7 +164,7 @@ function Tool({
 /**
  * The Notebook: write riffs of your own as engraved tab, the way Guitar Pro and Songsterr write it. A cursor walks
  * the beats; type frets onto strings or tap them on the neck, set each beat's length, and mark palm mutes, dead
- * notes, hammer-ons and pull-offs, slides, bends, vibrato and ties. Hear it back through the amp, and keep it on
+ * notes, hammer-ons and pull-offs, slides (legato, or picked on arrival), bends, vibrato and ties. Hear it back through the amp, and keep it on
  * this device. The same tokens the course's riffs are written in can be typed instead.
  */
 export default function Notebook() {
@@ -372,7 +374,10 @@ export default function Notebook() {
       ),
     );
   };
-  const toggleMark = (k: 'h' | 'sl' | 'vib' | 'tie') => mark((n) => ({ [k]: !n[k] || undefined }));
+  const toggleMark = (k: 'h' | 'vib' | 'tie') => mark((n) => ({ [k]: !n[k] || undefined }));
+  // Off, a legato slide (the next note not picked), a slide picked on arrival, off again.
+  const cycleSlide = () =>
+    mark((n) => (n.sl ? (n.shift ? { sl: undefined, shift: undefined } : { shift: true }) : { sl: true }));
   const cycleBend = () => mark((n) => ({ bend: ((n.bend ?? 0) + 1) % 4 || undefined }));
   const dead = () => {
     const nb = write((b) =>
@@ -540,7 +545,7 @@ export default function Notebook() {
       case 'h':
         return run(() => toggleMark('h'));
       case 's':
-        return run(() => toggleMark('sl'));
+        return run(cycleSlide);
       case 'b':
         return run(cycleBend);
       case 'v':
@@ -797,8 +802,14 @@ export default function Notebook() {
               >
                 H/P
               </Tool>
-              <Tool label="Slide" keys="S" pressed={!!note?.sl} disabled={noNote} onClick={() => toggleMark('sl')}>
-                Slide
+              <Tool
+                label={`Slide${note?.sl ? `, ${slideWord(note)}` : ''}`}
+                keys="S"
+                pressed={!!note?.sl}
+                disabled={noNote}
+                onClick={cycleSlide}
+              >
+                Slide{note?.sl ? ` ${slideWord(note)}` : ''}
               </Tool>
               <Tool
                 label={`Bend${note?.bend ? `, ${BEND_WORD[note.bend]}` : ''}`}
@@ -958,7 +969,9 @@ export default function Notebook() {
               <dt>P X</dt>
               <dd>Palm mute the beat; dead note on the string</dd>
               <dt>H S</dt>
-              <dd>Hammer-on or pull-off, slide, to the next note on the string</dd>
+              <dd>
+                Hammer-on or pull-off to the next note on the string; slide to it (again: picked as you get there)
+              </dd>
               <dt>B V T</dt>
               <dd>Bend (½, full, 1½), vibrato, tie</dd>
               <dt>Space</dt>
@@ -980,9 +993,10 @@ export default function Notebook() {
               One bar of {draft.meter.join('/')} per line, the way the course's riffs are written: <code>E7p/8</code> a
               power chord on the low E at the 7th fret, an eighth; <code>E7P/4</code> with the octave, a quarter;{' '}
               <code>mE0/16</code> the open E palm-muted, a sixteenth; <code>A5+D7/8.</code> two notes at once, a dotted
-              eighth; <code>r/8</code> a rest. After a fret: <code>h</code> hammer-on or pull-off, <code>s</code> slide,{' '}
-              <code>b2</code> bend a whole step, <code>~</code> vibrato, <code>t</code> tied; <code>Ax</code> is a dead
-              note. A token without a length takes the one before.
+              eighth; <code>r/8</code> a rest. After a fret: <code>h</code> hammer-on or pull-off, <code>s</code> slide
+              without picking the next note, <code>S</code> slide and pick it, <code>b2</code> bend a whole step,{' '}
+              <code>~</code> vibrato, <code>t</code> tied; <code>Ax</code> is a dead note. A token without a length
+              takes the one before.
             </p>
             <label className="field wide">
               <span className="sr-only">The riff as tokens</span>

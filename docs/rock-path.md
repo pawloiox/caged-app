@@ -23,15 +23,15 @@ play this music, improvise in it, and later compose in it.
    shapes up the neck).
 3. **Starting point:** power chords. Tab is explained in passing; there is no beginner warm-up step.
 4. **Every step has six parts, in this order:**
-   1. *Hear it*: the riff played by the synth guitar through the step's amp preset, song and album named.
-   2. *Hands*: a technique drill for exactly what the riff needs (gallops and palm muting, alternate picking and
+   1. _Hear it_: the riff played by the synth guitar through the step's amp preset, song and album named.
+   2. _Hands_: a technique drill for exactly what the riff needs (gallops and palm muting, alternate picking and
       string skipping, bends matched by ear to a played target, vibrato, legato, economy picking and small
       sweeps, tapping).
-   3. *Play it*: the riff as tab and on the neck, looped, with the tempo ladder.
-   4. *Why it works*: one idea, shown on the neck.
-   5. *Make it yours*: change the riff with that idea, or improvise over a loop of the song's chords with the
+   3. _Play it_: the riff as tab and on the neck, looped, with the tempo ladder.
+   4. _Why it works_: one idea, shown on the neck.
+   5. _Make it yours_: change the riff with that idea, or improvise over a loop of the song's chords with the
       right notes lit.
-   6. *Write one*: a prompt to write a riff in the style, saved to the Notebook.
+   6. _Write one_: a prompt to write a riff in the style, saved to the Notebook.
 5. **No mic in the rock path.** Bends are matched by ear: the app plays the target note.
 6. **Tempo ladder.** Each riff and drill loops at 60%, 75%, 90% and 100% of the record's tempo. The user ticks a
    rung when it is clean, and the loop moves up to the next. Every rung is open (the user asked on 2026-11-30): an
@@ -56,15 +56,15 @@ play this music, improvise in it, and later compose in it.
 
 ## The steps and their riffs
 
-| Step | Riffs | Hands |
-|---|---|---|
-| 1. Power chords and palm muting | Speed King, Into the Fire (Deep Purple, In Rock); Paranoid, Iron Man (Black Sabbath) | Palm-muted eighths and gallops against the click |
-| 2. Single-note riffs | Black Night (Deep Purple); Beat It main riff (Michael Jackson, E♭); Black or White (Michael Jackson) | Alternate picking, string skipping |
-| 3. Pentatonic across the neck | Child in Time solo (In Rock); Money solo (Pink Floyd); Paranoid solo | Joining the boxes, position shifts |
-| 4. Bends and vibrato | Breathe, Time (The Dark Side of the Moon); Echoes (Meddle); Dogs (Animals) | Bends to pitch by ear, vibrato |
-| 5. Odd meters | Money in 7/4 (Pink Floyd); Schism, Forty Six & 2 (Tool, drop D) | Counting 5, 7 and mixed bars |
-| 6. Harmonic minor and neoclassical | Black Star, Far Beyond the Sun (Yngwie Malmsteen) | Legato, economy picking, small sweeps |
-| 7. Tapping and Eddie's tricks | Eruption tapping section, Ain't Talkin' 'bout Love (Van Halen); Beat It solo | Tapping, hammer-ons from nowhere |
+| Step                               | Riffs                                                                                                | Hands                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1. Power chords and palm muting    | Speed King, Into the Fire (Deep Purple, In Rock); Paranoid, Iron Man (Black Sabbath)                 | Palm-muted eighths and gallops against the click |
+| 2. Single-note riffs               | Black Night (Deep Purple); Beat It main riff (Michael Jackson, E♭); Black or White (Michael Jackson) | Alternate picking, string skipping               |
+| 3. Pentatonic across the neck      | Child in Time solo (In Rock); Money solo (Pink Floyd); Paranoid solo                                 | Joining the boxes, position shifts               |
+| 4. Bends and vibrato               | Breathe, Time (The Dark Side of the Moon); Echoes (Meddle); Dogs (Animals)                           | Bends to pitch by ear, vibrato                   |
+| 5. Odd meters                      | Money in 7/4 (Pink Floyd); Schism, Forty Six & 2 (Tool, drop D)                                      | Counting 5, 7 and mixed bars                     |
+| 6. Harmonic minor and neoclassical | Black Star, Far Beyond the Sun (Yngwie Malmsteen)                                                    | Legato, economy picking, small sweeps            |
+| 7. Tapping and Eddie's tricks      | Eruption tapping section, Ain't Talkin' 'bout Love (Van Halen); Beat It solo                         | Tapping, hammer-ons from nowhere                 |
 
 Candidates for later: Dirty Diana, Give In to Me (Step 4); the Highway Star solo as a bridge into Step 6.
 
@@ -76,16 +76,16 @@ Candidates for later: Dirty Diana, Give In to Me (Step 4); the Highway Star solo
 
 ```ts
 interface Riff {
-  id: string;                 // 'paranoid'
-  song: string;               // 'Paranoid'
-  artist: string;             // 'Black Sabbath'
-  album: string;              // 'Paranoid'
-  tuning: TuningId;           // 'E' | 'Eb' | 'dropD'
-  tone: ToneId;               // 'clean' | 'crunch' | 'lead' | 'high' | 'brown'
-  bpm: number;                // the record's tempo
-  meter: [number, number];    // [4, 4], [7, 4] …
-  bars: string[];             // one tab line per bar, in sixteenths (see below)
-  note?: string;              // what to listen for
+  id: string; // 'paranoid'
+  song: string; // 'Paranoid'
+  artist: string; // 'Black Sabbath'
+  album: string; // 'Paranoid'
+  tuning: TuningId; // 'E' | 'Eb' | 'dropD'
+  tone: ToneId; // 'clean' | 'crunch' | 'lead' | 'high' | 'brown'
+  bpm: number; // the record's tempo
+  meter: [number, number]; // [4, 4], [7, 4] …
+  bars: string[]; // one tab line per bar, in sixteenths (see below)
+  note?: string; // what to listen for
 }
 ```
 
@@ -96,9 +96,11 @@ checks every riff (frets in range, bars fill the meter, nothing overlaps on one 
 A token is the notes, a slash and a length: `E7p/8` a power chord on the low E at the 7th fret, an eighth;
 `E7P/4` with the octave; `mE0/16` palm-muted; `A5+D7/8.` two notes, a dotted eighth; `r/8` a rest. A token with
 no length takes the one before. After a fret come its marks: `h` hammer-on or pull-off to the next note on the
-string, `s` slide to it, `b1`/`b2`/`b3` bend a half, whole or step and a half, `~` vibrato, `t` tied from the note
-before; `Ax` is a dead note (no fret, no marks). Playback follows the marks: a hammer-on or slide isn't picked
-again, its pitch moves on the same string (a step or a glide of the voice's detune); a bend rises over the first
+string, `s` slide to it legato (not picked there), `S` slide to it and pick it on arrival (a shift slide), `b1`/`b2`/`b3` bend a half, whole or step and a half, `~` vibrato, `t` tied from the note
+before; `Ax` is a dead note (no fret, no marks). Playback follows the marks: a hammer-on or legato slide isn't picked
+again, its pitch moves on the same string (a step, or a glide that eases in and out, the note coming back softly as
+the finger lands, since the string has faded since the pick); a shift slide glides the same way and the note it
+reaches is picked; a bend rises over the first
 half of the note; vibrato shakes it.
 
 ### Tunings
@@ -122,7 +124,7 @@ driven presets, and palm-muted notes are rendered short and dark.
 count-in and the click. It shows the tab engraved (`src/rock/TabScore.tsx`, laid out by `src/rock/score.ts`):
 staff lines with the frets on them, the rhythm in stems and beams under the staff, bar numbers, the time
 signature and tempo, chord names, and the marks drawn as tab draws them (arcs for hammer-ons and ties, a line
-for a slide, an arrow and its amount for a bend, a wave for vibrato, P.M. and a dashed line). Bars wrap into
+for a slide, with an arc over it too when it is legato, an arrow and its amount for a bend, a wave for vibrato, P.M. and a dashed line). Bars wrap into
 lines as wide as the page, each beat given room by its length. The beat playing is a soft band laid over the
 staff, so nothing under it moves; when it goes to a line out of sight, the page follows. It lights the
 notes on the existing `Fretboard`. Controls: play/stop, the tempo ladder (60 / 75 / 90 / 100 %), "Ticked it
@@ -144,7 +146,7 @@ note written into a rest takes the length last chosen, and the rest is split aro
 
 - Writing: the cursor is a beat and a string. Digits type a fret on the string (two quickly for 10–24); the neck
   taps a power chord (or one note) into the beat and moves on, or stays to build a chord.
-- The toolbar and its keys: lengths (− and +, `.` for dotted, R for a rest); P.M., X dead note, H/P, Slide, Bend
+- The toolbar and its keys: lengths (− and +, `.` for dotted, R for a rest); P.M., X dead note, H/P, Slide (S again: legato, picked, off), Bend
   (B again for ½, full, 1½), Vibrato, Tie; Undo and Redo (100 steps). Ctrl+C and Ctrl+V copy a bar over another.
   The buttons name their keys, and a Keys list under the tab has them all.
 - Bars: add, repeat, copy, paste over, delete; up to 16. Time: 4/4, 3/4, 5/4, 6/8, 7/4 or 7/8; changing it rebars

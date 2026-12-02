@@ -11,7 +11,8 @@
  * A note can carry marks after its fret, in any order, and they apply to every note of a power chord:
  *
  *   G5h        hammer-on or pull-off to the next note on the string (an arc over the two)
- *   G5s        slide to the next note on the string (a slanted line)
+ *   G5s        legato slide to the next note on the string, not picked there (a slanted line under an arc)
+ *   G5S        shift slide: slide to the next note and pick it as you get there (a slanted line)
  *   G7b2       bend up 2 half steps, a whole step ("full"); b1 is "½", b3 "1½"
  *   G7~        vibrato
  *   G7t        tied: held over from the note before on the string, not picked again
@@ -31,8 +32,10 @@ export interface RiffNote {
   x?: boolean;
   /** Hammer-on or pull-off to the next note on this string. */
   h?: boolean;
-  /** Slide to the next note on this string. */
+  /** Slide to the next note on this string: legato, the next not picked, unless `shift`. */
   sl?: boolean;
+  /** A shift slide: the note slid to is picked as the finger reaches it. */
+  shift?: boolean;
   /** Bend up this many half steps (1–3). */
   bend?: number;
   vib?: boolean;
@@ -98,15 +101,16 @@ export function powerChord(s: number, f: number, octave: boolean, tuning: Tuning
   return out;
 }
 
-const PART = '[EADGBe](?:\\d{1,2}|x)[Pp]?(?:[hst~]|b[123])*';
+const PART = '[EADGBe](?:\\d{1,2}|x)[Pp]?(?:[hsSt~]|b[123])*';
 const TOKEN = new RegExp(`^(m?)(${PART}(?:\\+${PART})*|r)(?:\\/(1|2|4|8|16)(\\.?))?$`);
-const PART_RE = /^([EADGBe])(\d{1,2}|x)([Pp]?)((?:[hst~]|b[123])*)$/;
+const PART_RE = /^([EADGBe])(\d{1,2}|x)([Pp]?)((?:[hsSt~]|b[123])*)$/;
 
 /** The marks written after a fret ("h", "b2~"), read. */
 function readMarks(text: string): NoteMarks {
   const m: NoteMarks = {};
   if (text.includes('h')) m.h = true;
   if (text.includes('s')) m.sl = true;
+  if (text.includes('S')) m.sl = m.shift = true;
   if (text.includes('~')) m.vib = true;
   if (text.includes('t')) m.tie = true;
   const b = /b([123])/.exec(text);
@@ -116,7 +120,7 @@ function readMarks(text: string): NoteMarks {
 
 /** A note's marks as written after its fret, in a fixed order. */
 export const marksText = (n: NoteMarks): string =>
-  `${n.bend ? 'b' + n.bend : ''}${n.vib ? '~' : ''}${n.h ? 'h' : ''}${n.sl ? 's' : ''}${n.tie ? 't' : ''}`;
+  `${n.bend ? 'b' + n.bend : ''}${n.vib ? '~' : ''}${n.h ? 'h' : ''}${n.sl ? (n.shift ? 'S' : 's') : ''}${n.tie ? 't' : ''}`;
 
 /** One note as a token part: "G5h", "Ax". */
 export const noteToken = (n: RiffNote): string => `${STRING_LETTERS[n.s]}${n.x ? 'x' : n.f}${marksText(n)}`;

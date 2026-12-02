@@ -40,7 +40,7 @@ export function marksWords(n: RiffNote): string[] {
   if (n.bend) out.push(`bent ${['', 'a half step', 'a whole step', 'a step and a half'][n.bend]}`);
   if (n.vib) out.push('with vibrato');
   if (n.h) out.push('hammer-on or pull-off to the next');
-  if (n.sl) out.push('slide to the next');
+  if (n.sl) out.push(n.shift ? 'slide to the next and pick it' : 'legato slide to the next');
   return out;
 }
 

@@ -24,6 +24,10 @@ interface Voice {
   /** The detune it was plucked at, and how far (in cents) it has been moved since, by a bend, slide or hammer-on. */
   base: number;
   cents: number;
+  /** When it was picked, how hard, and the pitch (cents from the note first picked on the string) its buffer sounds. */
+  t: number;
+  vel: number;
+  off: number;
 }
 
 const RR = 3;
@@ -51,6 +55,7 @@ class Engine {
   drive = 0.5;
   private cache = new Map<string, AudioBuffer>();
   private voices: Array<Voice | null> = [null, null, null, null, null, null];
+  private voiceMidi = new WeakMap<AudioBufferSourceNode, number>();
   private rr = 0;
   private visualQ: Array<{ t: number; v: Visual }> = [];
   private raf = 0;
@@ -251,6 +256,7 @@ class Engine {
     const t = Math.max(ctx.currentTime, when || ctx.currentTime);
     const src = ctx.createBufferSource();
     src.buffer = this.synthBuffer(midi, vel, mute);
+    this.voiceMidi.set(src, midi);
     const base = (Math.random() - 0.5) * 5;
     src.detune.value = base;
     const g = ctx.createGain();
@@ -259,7 +265,7 @@ class Engine {
     src.start(t);
     if (s != null) {
       this.damp(s, t);
-      this.voices[s] = { src, g, base, cents: 0 };
+      this.voices[s] = { src, g, base, cents: 0, t, vel, off: 0 };
     }
     if (visual) this.visualAt(t, visual);
   }
@@ -273,9 +279,56 @@ class Engine {
     if (!v) return;
     try {
       const d = v.src.detune;
-      d.setValueAtTime(v.base + v.cents, t0);
-      d.linearRampToValueAtTime(v.base + cents, Math.max(t1, t0 + 0.004));
+      d.setValueAtTime(v.base + v.cents - v.off, t0);
+      d.linearRampToValueAtTime(v.base + cents - v.off, Math.max(t1, t0 + 0.004));
       v.cents = cents;
+    } catch {
+      /* stopped, or the time has passed */
+    }
+  }
+
+  /**
+   * Slide what string s is sounding to `cents` (from the note first picked on it), arriving at `t1`. The finger
+   * speeds up and settles, so the glide eases in and out, and it takes longer the more frets it crosses. A legato
+   * slide (`land`) isn't picked again at the new fret: the string, faded since the pick, comes back as the finger
+   * lands, so a soft new note there takes over from the gliding one. A shift slide only glides; the note it reaches
+   * is picked by whoever plays it.
+   */
+  slide(s: number, cents: number, t1: number, land: boolean): void {
+    const v = this.voices[s];
+    const ctx = this.ctx;
+    if (!v || !ctx || !this.guitar) return;
+    const from = v.cents;
+    const frets = Math.abs(Math.round((cents - from) / 100));
+    const dur = Math.max(0.03, Math.min(t1 - v.t - 0.02, 0.09 + 0.025 * frets));
+    const ts = t1 - dur;
+    const n = 24;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1);
+      curve[i] = v.base - v.off + from + (cents - from) * x * x * (3 - 2 * x);
+    }
+    try {
+      v.src.detune.cancelScheduledValues(ts);
+      v.src.detune.setValueCurveAtTime(curve, ts, dur);
+      v.cents = cents;
+      if (!land) return;
+      const midi = (this.voiceMidi.get(v.src) ?? 0) + Math.round((cents - v.off) / 100);
+      const src = ctx.createBufferSource();
+      src.buffer = this.synthBuffer(midi, 0.5);
+      src.detune.value = v.base;
+      const vel = v.vel * 0.55;
+      const g = ctx.createGain();
+      // No pick on it: it swells in over a few ms, softer than a picked note.
+      g.gain.value = 0;
+      g.gain.setValueAtTime(0, t1 - 0.012);
+      g.gain.linearRampToValueAtTime(vel, t1 + 0.012);
+      src.connect(g).connect(this.guitar);
+      src.start(t1 - 0.012);
+      v.g.gain.setTargetAtTime(0, t1, 0.03);
+      v.src.stop(t1 + 0.3);
+      this.voiceMidi.set(src, midi);
+      this.voices[s] = { src, g, base: v.base, cents, t: t1, vel, off: cents };
     } catch {
       /* stopped, or the time has passed */
     }
@@ -290,9 +343,9 @@ class Engine {
     for (let i = 0; i < n; i++) {
       const t = (i / (n - 1)) * (t1 - t0);
       // It eases in, the way a player's wrist starts.
-      curve[i] = v.base + v.cents + depth * Math.min(1, t / 0.15) * Math.sin(2 * Math.PI * rate * t);
+      curve[i] = v.base + v.cents - v.off + depth * Math.min(1, t / 0.15) * Math.sin(2 * Math.PI * rate * t);
     }
-    curve[0] = v.base + v.cents;
+    curve[0] = v.base + v.cents - v.off;
     try {
       v.src.detune.setValueCurveAtTime(curve, t0, t1 - t0);
     } catch {

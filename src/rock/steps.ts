@@ -30,8 +30,8 @@ export const IRON_MAN: Riff = {
   meter: [4, 4],
   // Checked against the Guitar Pro transcription. B5, D5 D5, E5 E5, then G5 F♯5 G5 F♯5 G5, D5 D5, E5 E5: root and 5th
   // only, no octave, every chord on the low E string, and most of them slide into the next.
-  bars: ['E7ps/4 E10p/8. r/16 E10ps/8 E12p/8 E12ps/4', 'E15ps/16 E14p E15ps E14p E15ps/8 E10p E10ps E12p E12p/4'],
-  note: 'Keep one shape and slide it: B5 up to D5, D5 up to E5, and the quick G5 to F♯5 shakes are slides too. The 16th rest after the first D5 is the hiccup that makes it Iron Man.',
+  bars: ['E7pS/4 E10p/8. r/16 E10ps/8 E12p/8 E12p/4', 'E15ps/16 E14p E15ps E14p E15pS/8 E10p E10ps E12p E12p/4'],
+  note: 'Keep one shape and slide it. B5 up to D5, and G5 down to D5, are picked as you get there; D5 up to E5 and the quick G5 to F♯5 shakes are legato, not picked again. The 16th rest after the first D5 is the hiccup that makes it Iron Man.',
 };
 
 export const SMOKE: Riff = {

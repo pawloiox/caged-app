@@ -20,9 +20,12 @@ export interface Playhead {
 /** The pitch offset an E♭ song is played at: none on a guitar tuned down, a half step up on one in standard E. */
 export const ebShift = (tuning: TuningId): number => (tuning === 'Eb' && usePrefs.getState().ebGuitar === 'E' ? 1 : 0);
 
-/** How a note runs into the next one on its string: hammered or pulled (h), slid (s) or tied (t), and how far. */
+/**
+ * How a note runs into the next one on its string, and how far: hammered or pulled (h), slid legato (s), slid and
+ * picked on arrival (S), or tied (t).
+ */
 export interface NoteLink {
-  how: 'h' | 's' | 't';
+  how: 'h' | 's' | 'S' | 't';
   /** Sixteenths from this note to the next, and the frets between them. */
   dt: number;
   df: number;
@@ -35,7 +38,10 @@ export interface LinkedEvent extends RiffEvent {
   held?: Map<number, number>;
 }
 
-/** Link each hammer-on, slide and tie to the note it leads to, so the string sounds on instead of being picked. */
+/**
+ * Link each hammer-on, slide and tie to the note it leads to, so the string sounds on instead of being picked. A
+ * shift slide links too, for the glide, but its note is picked on arrival.
+ */
 export function linkEvents(events: readonly RiffEvent[]): LinkedEvent[] {
   const out: LinkedEvent[] = events.map((e) => ({ ...e }));
   out.forEach((e, i) => {
@@ -44,9 +50,11 @@ export function linkEvents(events: readonly RiffEvent[]): LinkedEvent[] {
       const j = out.findIndex((x, k) => k > i && x.notes.some((m) => m.s === n.s));
       const next = j < 0 ? null : out[j]!.notes.find((m) => m.s === n.s)!;
       if (!next || next.x) continue;
-      const how = next.tie ? 't' : n.h ? 'h' : n.sl ? 's' : null;
+      const how = next.tie ? 't' : n.h ? 'h' : n.sl ? (n.shift ? 'S' : 's') : null;
       if (!how) continue;
       (e.links ??= new Map()).set(n.s, { how, dt: out[j]!.at - e.at, df: next.f - n.f });
+      // A shift slide's note is picked as it is reached, so it isn't held.
+      if (how === 'S') continue;
       const from = e.held?.get(n.s) ?? 0;
       (out[j]!.held ??= new Map()).set(n.s, from + next.f - n.f);
     }
@@ -90,8 +98,8 @@ export function playEvent(e: LinkedEvent, tuning: TuningId, when: number, s16: n
       const t2 = when + link.dt * s16;
       const to = (off + link.df) * 100;
       if (link.how === 'h') engine.pitch(n.s, to, t2);
-      else if (link.how === 's') engine.pitch(n.s, to, t2 - Math.min(0.12, link.dt * s16 * 0.5), t2);
-      // It rings on into the next note; that one lets go.
+      else if (link.how !== 't') engine.slide(n.s, to, t2, link.how === 's');
+      // It rings on into the next note (or, slid and picked there, until it is picked); that one lets go.
       continue;
     }
     // Let go at the end of the note, a hair early so the next attack is clean.

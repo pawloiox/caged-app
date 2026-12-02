@@ -98,6 +98,13 @@ describe('marks on notes', () => {
     const ev = riffEvents({ bars: ['G5h/8 G7/8 A5s/8 A7~/8 G7b2/4 G7t/8 Ax+Dx/8'], tuning: 'E', meter: [4, 4] });
     expect(ev[0]!.notes[0]).toEqual({ s: 3, f: 5, h: true });
     expect(ev[2]!.notes[0]).toEqual({ s: 1, f: 5, sl: true });
+    expect(riffEvents({ bars: ['A5S/1'], tuning: 'E', meter: [4, 4] })[0]!.notes[0]).toEqual({
+      s: 1,
+      f: 5,
+      sl: true,
+      shift: true,
+    });
+    expect(noteToken({ s: 1, f: 5, sl: true, shift: true })).toBe('A5S');
     expect(ev[3]!.notes[0]).toEqual({ s: 1, f: 7, vib: true });
     expect(ev[4]!.notes[0]).toEqual({ s: 3, f: 7, bend: 2 });
     expect(ev[5]!.notes[0]).toEqual({ s: 3, f: 7, tie: true });
@@ -132,6 +139,13 @@ describe('marks on notes', () => {
     expect(ev[1]!.held?.get(3)).toBe(2);
     expect(ev[2]!.held?.get(3)).toBe(4);
     expect(ev[0]!.held).toBeUndefined();
+  });
+  it('a shift slide glides into the next note, which is picked there', () => {
+    const ev = linkEvents(riffEvents({ bars: ['G5S/8 G7s/8 G9/4 r/2'], tuning: 'E', meter: [4, 4] }));
+    expect(ev[0]!.links?.get(3)).toEqual({ how: 'S', dt: 2, df: 2 });
+    expect(ev[1]!.held).toBeUndefined();
+    expect(ev[1]!.links?.get(3)).toEqual({ how: 's', dt: 2, df: 2 });
+    expect(ev[2]!.held?.get(3)).toBe(2);
   });
 });
 
