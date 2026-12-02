@@ -142,6 +142,14 @@ test('a step still being written says so and names its songs', async ({ page }) 
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.getByText('This step is being written.')).toBeVisible();
   await noSeriousA11y(page, 'rock step 4');
+  // Riffs already written in for a step that is not built yet are named with the songs still planned.
+  await page.goto('/rock/2');
+  const songs = page.getByRole('region', { name: 'Coming next' }).getByRole('listitem');
+  await expect(songs).toHaveText([
+    'Black Night, main riff (Deep Purple)',
+    'Beat It, main riff (Michael Jackson)',
+    'Black or White (Michael Jackson)',
+  ]);
 });
 
 test('the Tuner opens on the tuning a riff asks for', async ({ page }) => {

@@ -55,6 +55,44 @@ export const SMOKE: Riff = {
   note: 'Two fingers, one fret, two strings: play each pair with your fingers, not a pick, the way Blackmore does. The D♭ in bar 2 (fret 6) is the blue note; it comes off the beat, after a rest, so count the gaps.',
 };
 
+// Step 2's riffs, checked against the Guitar Pro transcriptions. Written in before the step is built, so they are
+// right when it is.
+export const BLACK_NIGHT: Riff = {
+  id: 'black-night',
+  song: 'Black Night',
+  artist: 'Deep Purple',
+  album: 'the 1970 single',
+  part: 'Main riff',
+  tuning: 'E',
+  tone: 'crunch',
+  bpm: 136,
+  meter: [4, 4],
+  // E G E D B D, E G E A G E, then two short answers, D E and G E, with the bars left open for the band.
+  bars: ['A7/4 D5/8 A7/8 A5/4 E7/8 A5/8', 'A7/4 D5/8 A7/8 D7/8 D5/8 A7/4', 'A5/8 A7/8 r/2.', 'D5/8 A7/8 r/2.'],
+  note: 'Slide into the first E from a fret or two below. The E on the A string, 7th fret, is home: every phrase leaves it and comes back.',
+};
+
+export const BEAT_IT: Riff = {
+  id: 'beat-it',
+  song: 'Beat It',
+  artist: 'Michael Jackson',
+  album: 'Thriller',
+  part: 'Main riff',
+  tuning: 'Eb',
+  tone: 'crunch',
+  bpm: 139,
+  meter: [4, 4],
+  // The low E comes in early, on the last "and" of the bar before, and is held over the bar line; so does the F in
+  // the middle. The second time round, the second D♭ drops out.
+  bars: [
+    'E0t/8 E3/8 A2/8 D5/8 D2s/4. D4/8',
+    'D4t/8 D2/8 D0/4 D0/4 r/8 E0/8',
+    'E0t/8 E3/8 A2/8 D5/8 D2s/4. D4/8',
+    'D4t/8 D2/8 D0/4 r/4 r/8 E0/8',
+  ],
+  note: 'Push, don’t wait: the open low string lands just before the bar and is held over it, not picked again. Slide up to the F at the end of bar 1 and hold it into bar 2.',
+};
+
 const drill = (d: Omit<Riff, 'artist' | 'album' | 'part' | 'tuning'> & Partial<Pick<Riff, 'tuning'>>): Riff => ({
   artist: '',
   album: '',
@@ -111,9 +149,9 @@ export const ROCK_STEPS: RockStep[] = [
     short: 'Single-note riffs',
     title: 'Single-note riffs',
     ready: false,
-    riffs: [],
+    riffs: [BLACK_NIGHT, BEAT_IT],
     drills: [],
-    planned: ['Black Night (Deep Purple)', 'Beat It, main riff (Michael Jackson)', 'Black or White (Michael Jackson)'],
+    planned: ['Black or White (Michael Jackson)'],
   },
   {
     n: 3,

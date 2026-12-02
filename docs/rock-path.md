@@ -15,8 +15,9 @@ play this music, improvise in it, and later compose in it.
    site stays public. The user accepted the takedown risk. Every riff is data in one place so a wrong note is a
    one-line fix; the user's ears are the final check. A riff written from memory carries `unchecked` (the player
    says so) until it is checked against a transcription the user owns (their Guitar Pro files, kept out of git in
-   `tabs/`); Iron Man and Smoke on the Water are checked. Each riff names its song and album and has a "Listen to
-   the original" search link (YouTube); nothing is embedded or copied.
+   `tabs/`); Iron Man and Smoke on the Water are checked, and so are Step 2's Black Night and Beat It, written in
+   before the step is built (a step that is not ready lists them on its coming page). Each riff names its song and
+   album and has a "Listen to the original" search link (YouTube); nothing is embedded or copied.
 2. **The rock path is the main course; CAGED is a side course.** CAGED keeps its five steps and mic checks,
    untouched apart from moving address. Rock steps link across to CAGED where it helps (Step 3 points to CAGED's
    shapes up the neck).

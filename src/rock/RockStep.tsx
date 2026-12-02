@@ -67,7 +67,7 @@ function Coming({ step }: { step: Step }) {
           <strong>This step is being written.</strong> It follows the same six parts as Step 1, built on these songs:
         </p>
         <ul className="list-disc">
-          {step.planned.map((p) => (
+          {[...step.riffs.map((r) => `${r.song}, ${r.part.toLowerCase()} (${r.artist})`), ...step.planned].map((p) => (
             <li key={p}>{p}</li>
           ))}
         </ul>
